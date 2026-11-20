@@ -16,8 +16,8 @@ const PATHS: readonly { id: string; label: string; spheres: readonly (readonly [
   { id: "pearl", label: "パールの道", spheres: [["vocation", "vocation"], ["culture", "culture"], ["brand", "lifes_work"], ["pearl", "pearl"]] },
 ];
 
-/** 自分の配置の表で使う短い呼び名。別の道の視点で読むスフィアだけ、元のスフィアを添える */
-const SHORT: Readonly<Record<string, string>> = { purpose_venus: "目的(人間関係)", brand: "ブランド(ライフワーク)" };
+/** 自分の配置の表で使う短い呼び名。別の道の視点で読むスフィアには元のスフィアを、コアには「聖なる傷」を添える */
+const SHORT: Readonly<Record<string, string>> = { purpose_venus: "目的(人間関係)", core: "コア(聖なる傷)", brand: "ブランド(ライフワーク)" };
 
 export function SphereLines({ module: m, content }: { module: ModuleResult; content: ContentMap }) {
   const d = m.data as GeneKeysData;
