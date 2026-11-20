@@ -452,3 +452,18 @@ test("入力画面の説明に5つの体系がそろっている", async ({ page
   await page.goto("./");
   await expect(page.locator(".lead").first()).toHaveText("西洋占星術、インド占星術、秘教占星術、遺伝子易経、数秘術の計算結果を、一度の入力で確認できます。");
 });
+
+test("アプリの外へのリンクは新しいタブで開く", async ({ page }) => {
+  await toResults(page, SYNTHETIC);
+  const check = async () => {
+    const links = await page.locator("a[href]").evaluateAll((as) => as.map((a) => ({ href: a.getAttribute("href")!, target: a.getAttribute("target"), rel: a.getAttribute("rel") })));
+    const outside = links.filter((l) => !l.href.startsWith("#"));
+    expect(outside.length).toBeGreaterThan(0);
+    for (const l of outside) expect(l, l.href).toMatchObject({ target: "_blank", rel: "noopener noreferrer" });
+  };
+  await check();
+  await page.getByRole("link", { name: "ライフワーク 38.1" }).click();
+  await check();
+  await page.goto("./#about");
+  await check();
+});

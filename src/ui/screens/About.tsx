@@ -5,6 +5,7 @@ import { MiniMarkdown } from "../MiniMarkdown";
 import { MODULE_LABELS, MODULE_ORDER } from "../labels";
 import { BUILD_VERSION, HP_URL, NOT_OFFICIAL, OFFICIAL_URL, SOURCE_URL } from "../site";
 import { SettingsTable } from "./Results";
+import { ExtLink } from "../ExtLink";
 
 export function AboutScreen({ hasResult, result, content }: { hasResult: boolean; result: CalcResult | null; content: ContentMap }) {
   const about = content.get("site.about")?.body;
@@ -20,7 +21,7 @@ export function AboutScreen({ hasResult, result, content }: { hasResult: boolean
         </section>
         <section class="card">
           <h2>遺伝子易経について</h2>
-          <p>{NOT_OFFICIAL}<a href={OFFICIAL_URL} rel="noreferrer">公式サイト(日本語)</a>をご覧ください。Gene Keys は Gene Keys Publishing Ltd. の登録商標です。</p>
+          <p>{NOT_OFFICIAL}<ExtLink href={OFFICIAL_URL}>公式サイト(日本語)</ExtLink>をご覧ください。Gene Keys は Gene Keys Publishing Ltd. の登録商標です。</p>
         </section>
         <section class="card">
           <h2>結果が他のサイトや体系と異なる理由</h2>
@@ -40,17 +41,17 @@ export function AboutScreen({ hasResult, result, content }: { hasResult: boolean
         </section>
         <section class="card">
           <h2>ソースコードとライセンス</h2>
-          <p>このアプリは GNU AGPL v3 以降で公開します。{SOURCE_URL ? <a href={SOURCE_URL} rel="noreferrer">ソースコードを見る</a> : "ソースコードは公開準備中です。"}</p>
+          <p>このアプリは GNU AGPL v3 以降で公開します。{SOURCE_URL ? <ExtLink href={SOURCE_URL}>ソースコードを見る</ExtLink> : "ソースコードは公開準備中です。"}</p>
           <ul>
-            <li><a href="LICENSE.txt">ライセンス全文</a></li>
-            <li><a href="THIRD_PARTY_NOTICES.txt">第三者の依存物</a></li>
-            <li><a href="data/ATTRIBUTION.txt">地名・時刻データの出典</a></li>
+            <li><ExtLink href="LICENSE.txt">ライセンス全文</ExtLink></li>
+            <li><ExtLink href="THIRD_PARTY_NOTICES.txt">第三者の依存物</ExtLink></li>
+            <li><ExtLink href="data/ATTRIBUTION.txt">地名・時刻データの出典</ExtLink></li>
           </ul>
           <p>Swiss Ephemeris © Astrodienst AG。地名データ: GeoNames(CC BY 4.0)。「全国地方公共団体コード」(総務省)を加工して作成。版: {BUILD_VERSION}</p>
         </section>
         <section class="card">
           <h2>運営</h2>
-          <p><a href={HP_URL} rel="noreferrer">森川尭史のHP</a></p>
+          <p><ExtLink href={HP_URL}>森川尭史のHP</ExtLink></p>
         </section>
       </div>
     </section>

@@ -14,9 +14,10 @@ import { ageOn, buildContemplationPrompt, buildPrompt, buildSinglePrompt, PROMPT
 import { CopyButton } from "../CopyButton";
 import { GROUP_LABELS, MISSING_LABELS, MODULE_LABELS, MODULE_ORDER, settingRows, SUMMARY_ITEMS } from "../labels";
 import { DICTIONARY_SEARCH_URL, INQUIRY_URL, NOT_OFFICIAL, OFFICIAL_URL, SESSION_URL } from "../site";
+import { ExtLink } from "../ExtLink";
 
 export function OfficialNote() {
-  return <p class="notice">{NOT_OFFICIAL}<a href={OFFICIAL_URL} rel="noreferrer">公式サイト(日本語)</a>をご覧ください。</p>;
+  return <p class="notice">{NOT_OFFICIAL}<ExtLink href={OFFICIAL_URL}>公式サイト(日本語)</ExtLink>をご覧ください。</p>;
 }
 
 export function ResultsScreen({ result, tab, time, placeLabel, content, onRestart }: { result: CalcResult; tab: string; time?: string; placeLabel: string; content: ContentMap; onRestart: () => void }) {
@@ -82,7 +83,7 @@ export function ResultsScreen({ result, tab, time, placeLabel, content, onRestar
 /** 遺伝子易経の11の配置を辞典で開く。コアと天職は同じ配置なので1つにまとめる */
 function DictionaryLink({ module: m }: { module: ModuleResult }) {
   const values = m.items.filter((i) => i.id !== "core").map((i) => i.display);
-  return <a class="btn secondary dictionary-link" href={DICTIONARY_SEARCH_URL(values)} target="_blank" rel="noopener noreferrer">解説辞典で詳しく見る<span class="sr-note">(新しいタブで開きます)</span></a>;
+  return <ExtLink class="btn secondary dictionary-link" href={DICTIONARY_SEARCH_URL(values)}>解説辞典で詳しく見る</ExtLink>;
 }
 
 function SessionInvite() {
@@ -97,8 +98,8 @@ function SessionInvite() {
       <p>次に試すことを一緒に決め、やってみて、その結果を振り返ります。</p>
       <p>伴走を受けながら、知っていることを少しずつ現実の変化に変えていきます。</p>
       <div class="actions">
-        <a class="btn primary" href={SESSION_URL} rel="noreferrer">個別コーチングについて見る</a>
-        <a class="btn secondary" href={INQUIRY_URL} rel="noreferrer">お問い合わせ</a>
+        <ExtLink class="btn primary" href={SESSION_URL}>個別コーチングについて見る</ExtLink>
+        <ExtLink class="btn secondary" href={INQUIRY_URL}>お問い合わせ</ExtLink>
       </div>
       <p class="note">どのプランが合うか迷う場合や、内容についてのご質問は、お問い合わせからお気軽にどうぞ。</p>
     </section>

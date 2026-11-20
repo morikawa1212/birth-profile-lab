@@ -10,6 +10,7 @@ import { DetailScreen } from "./screens/Detail";
 import { InputScreen, type InputState } from "./screens/Input";
 import { ResultsScreen } from "./screens/Results";
 import { BUILD_VERSION, HP_URL, SOURCE_URL } from "./site";
+import { ExtLink } from "./ExtLink";
 
 export const todayLocal = (): string => {
   const d = new Date();
@@ -90,7 +91,7 @@ export function App() {
     <div class="page">
       <header class="site-header">
         <a class="brand" href="#" onClick={(e) => { if (result) { e.preventDefault(); location.hash = "overview"; } }}>出生プロフィール</a>
-        <a href={HP_URL} rel="noreferrer">森川尭史のHPへ</a>
+        <ExtLink href={HP_URL}>森川尭史のHPへ</ExtLink>
       </header>
       <main ref={main} class="content">
         {error && <p class="alert" role="alert">{error}</p>}
@@ -106,17 +107,17 @@ export function App() {
         <section class="support-box" aria-labelledby="site-support">
           <h2 id="site-support">このサイトを応援する</h2>
           <p>このサイトは無料で公開しています。役に立ったと感じたら、応援していただけるとうれしいです。OFUSE の登録なしで、金額を選んで送れます。</p>
-          <a class="support-link" href="https://ofuse.me/o?uid=107888" target="_blank" rel="noopener noreferrer">応援する</a>
+          <ExtLink class="support-link" href="https://ofuse.me/o?uid=107888">応援する</ExtLink>
         </section>
         <aside class="more-contents" aria-label="ほかのコンテンツ">
           <p>ホメオパシー、フラワーエッセンス、ジェムエリクサー、易経など、ほかの無料コンテンツもあります。</p>
-          <a href="https://morikawatakashi.com/contents/">コンテンツ一覧を見る →</a>
+          <ExtLink href="https://morikawatakashi.com/contents/">コンテンツ一覧を見る →</ExtLink>
         </aside>
         <p>入力した生年月日・時刻・出生地は、この端末の中だけで計算します。送信も記録もしません。</p>
         <nav aria-label="サイトの情報">
           <a href="#about">このサイトについて</a>
-          {SOURCE_URL ? <a href={SOURCE_URL} rel="noreferrer">ソースコード(AGPL)</a> : <span>ソースコード(公開準備中)</span>}
-          <a href={HP_URL} rel="noreferrer">森川尭史のHP</a>
+          {SOURCE_URL ? <ExtLink href={SOURCE_URL}>ソースコード(AGPL)</ExtLink> : <span>ソースコード(公開準備中)</span>}
+          <ExtLink href={HP_URL}>森川尭史のHP</ExtLink>
         </nav>
         <p class="version">版: {BUILD_VERSION}</p>
       </footer>

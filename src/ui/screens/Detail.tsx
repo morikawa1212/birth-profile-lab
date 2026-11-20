@@ -4,6 +4,7 @@ import type { ContentMap, ContentRecord } from "../content";
 import { contentHeading, MODULE_LABELS } from "../labels";
 import { DICTIONARY_URL, INQUIRY_URL, SESSION_URL } from "../site";
 import { OfficialNote, SettingsTable } from "./Results";
+import { ExtLink } from "../ExtLink";
 
 // スフィア別のラインは解説がある場合だけ表示する
 const OPTIONAL_KEY = /^gk\.sphere\.[a-z_]+\.line\.\d$/;
@@ -43,7 +44,7 @@ export function DetailScreen({ result, moduleId, itemId, content }: { result: Ca
         <section class="card">
           <h2>さらに深めるには</h2>
           <p>知ったことを現実の変化につなげたい方に、個別コーチングで伴走します。</p>
-          <p><a href={SESSION_URL} rel="noreferrer">個別コーチングについて見る</a> ／ <a href={INQUIRY_URL} rel="noreferrer">お問い合わせ</a></p>
+          <p><ExtLink href={SESSION_URL}>個別コーチングについて見る</ExtLink> ／ <ExtLink href={INQUIRY_URL}>お問い合わせ</ExtLink></p>
         </section>
       </div>
     </section>
@@ -78,10 +79,10 @@ function ContentSection({ contentKey, record }: { contentKey: string; record: Co
       {record?.sources.length ? (
         <>
           <h3>原典・書籍で読む</h3>
-          <ul>{record.sources.map((s, i) => <li key={i}>{safeUrl(s.url) ? <a href={safeUrl(s.url)} rel="noreferrer">{s.title}</a> : s.title}{s.author ? ` ${s.author}` : ""}{s.page ? ` ${s.page}` : ""}</li>)}</ul>
+          <ul>{record.sources.map((s, i) => <li key={i}>{safeUrl(s.url) ? <ExtLink href={safeUrl(s.url)!}>{s.title}</ExtLink> : s.title}{s.author ? ` ${s.author}` : ""}{s.page ? ` ${s.page}` : ""}</li>)}</ul>
         </>
       ) : null}
-      {keyNumber && <p><a href={DICTIONARY_URL(Number(keyNumber))} rel="noreferrer">第{keyNumber}の鍵を64卦辞典で読む</a></p>}
+      {keyNumber && <p><ExtLink href={DICTIONARY_URL(Number(keyNumber))}>第{keyNumber}の鍵を64卦辞典で読む</ExtLink></p>}
     </section>
   );
 }
