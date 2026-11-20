@@ -22,24 +22,26 @@ export interface WorkerApi {
   manualPlace(lat: number, lon: number, timezone: string): PlaceCandidate;
 }
 
-let base = "";
-let tzPromise: Promise<TzData> | null = null;
-let enginePromise: Promise<SwissEngine> | null = null;
+// Safari では、遅延読み込みされるファイルがこの入口のファイルを import し直すと、入口がもう一度評価される。
+// 状態をモジュールの変数に置くと、1回目の計算のあとに消えてしまう(配信元も暦も失い、2回目の確認や計算が失敗する)。
+// そのため、状態はワーカーのグローバルに置き、評価し直されても同じものを使う。
+interface WorkerState { base: string; tzPromise: Promise<TzData> | null; enginePromise: Promise<SwissEngine> | null }
+const state: WorkerState = ((self as unknown as { __birthProfile?: WorkerState }).__birthProfile ??= { base: "", tzPromise: null, enginePromise: null });
 
 async function bytes(url: string): Promise<Uint8Array> {
   const r = await fetch(url);
   if (!r.ok) throw new Error("load_failed");
   return new Uint8Array(await r.arrayBuffer());
 }
-const tz = () => (tzPromise ??= fetch(new URL("data/tzdata.json", base)).then((r) => {
+const tz = () => (state.tzPromise ??= fetch(new URL("data/tzdata.json", state.base)).then((r) => {
   if (!r.ok) throw new Error("load_failed");
   return r.json() as Promise<TzData>;
 }));
-const engine = () => (enginePromise ??= (async () => {
+const engine = () => (state.enginePromise ??= (async () => {
   const [wasm, sepl, semo] = await Promise.all([
     bytes(wasmUrl.startsWith("data:") ? wasmUrl : new URL(wasmUrl, import.meta.url).href),
-    bytes(new URL("ephe/sepl_18.se1", base).href),
-    bytes(new URL("ephe/semo_18.se1", base).href),
+    bytes(new URL("ephe/sepl_18.se1", state.base).href),
+    bytes(new URL("ephe/semo_18.se1", state.base).href),
   ]);
   return SwissEngine.create({ wasm, ephemeris: { "sepl_18.se1": sepl, "semo_18.se1": semo } });
 })());
@@ -67,7 +69,7 @@ const handlers = {
 self.onmessage = async (e: MessageEvent<{ id: number; base?: string; method?: keyof typeof handlers; args?: unknown[] }>) => {
   const { id, method, args } = e.data;
   if (e.data.base) {
-    base = e.data.base;
+    state.base = e.data.base;
     return;
   }
   try {

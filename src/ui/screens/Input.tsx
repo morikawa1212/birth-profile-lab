@@ -5,16 +5,18 @@ import { japanExtraIndex, japanIndex, worldIndex } from "../../places/loader";
 import { searchPlaces, type PlaceCandidate } from "../../places/search";
 import type { BirthDraft } from "../../time/resolve";
 import { call, UserError } from "../client";
-import { clearSaved, readSaved, writeSaved } from "../storage";
+import type { SavedPerson } from "../storage";
 
 type PlaceMode = "japan" | "world" | "manual" | "unknown";
 export interface InputState {
   year: string; month: string; day: string; accuracy: TimeAccuracy; time: string; mode: PlaceMode; place: PlaceCandidate | null; zone: string;
+  /** 保存するときの名前。保存しないときは空 */
+  name: string;
 }
-const EMPTY: InputState = { year: "", month: "", day: "", accuracy: "exact", time: "", mode: "japan", place: null, zone: "Asia/Tokyo" };
+const EMPTY: InputState = { year: "", month: "", day: "", accuracy: "exact", time: "", mode: "japan", place: null, zone: "Asia/Tokyo", name: "" };
 const toHalf = (s: string) => s.normalize("NFKC").trim();
 
-export function fromSaved(d: BirthDraft, label: string): InputState {
+export function fromSaved(d: BirthDraft, label: string, name = ""): InputState {
   const [year = "", month = "", day = ""] = d.date.split("-");
   return {
     year, month: String(Number(month)), day: String(Number(day)),
@@ -22,14 +24,24 @@ export function fromSaved(d: BirthDraft, label: string): InputState {
     mode: d.place ? "japan" : d.timezone ? "unknown" : "japan",
     place: d.place && d.timezone ? { label, lat: d.place.lat, lon: d.place.lon, timezone: d.timezone } : null,
     zone: d.timezone ?? "Asia/Tokyo",
+    name,
   };
 }
 
-export function InputScreen({ initial, busy, onSubmit }: { initial: InputState | null; busy: boolean; onSubmit: (d: BirthDraft, label: string, s: InputState) => void }) {
-  // 保存した入力があれば最初から入れておく。チェックを外すと保存を消す
-  const [saved] = useState(readSaved);
-  const [s, setS] = useState<InputState>(initial ?? (saved ? fromSaved(saved.draft, saved.placeLabel) : EMPTY));
-  const [save, setSave] = useState(!!saved);
+interface Props {
+  initial: InputState | null;
+  busy: boolean;
+  people: readonly SavedPerson[];
+  /** 確認へ進む。saveName は、計算したあとに保存するときの名前(保存しないときは null) */
+  onSubmit: (d: BirthDraft, label: string, s: InputState, saveName: string | null) => void;
+  onPick: (p: SavedPerson) => void;
+  onDelete: (id: string) => void;
+}
+
+export function InputScreen({ initial, busy, people, onSubmit, onPick, onDelete }: Props) {
+  const [s, setS] = useState<InputState>(initial ?? EMPTY);
+  // 保存した人の入力を直すときは、同じ名前で上書きできるよう、最初から保存にチェックを入れておく
+  const [save, setSave] = useState(!!initial?.name);
   const [message, setMessage] = useState("");
   const set = (patch: Partial<InputState>) => setS((v) => ({ ...v, ...patch }));
   const needsTime = s.accuracy !== "unknown";
@@ -55,14 +67,17 @@ export function InputScreen({ initial, busy, onSubmit }: { initial: InputState |
     } else if (needsTime) {
       return setMessage("出生地を候補から選んでください。わからない場合は「わからない」を選んでください。");
     }
-    if (save && !writeSaved({ draft, placeLabel: label })) setSave(false);
-    onSubmit(draft, label, s);
+    const name = s.name.trim();
+    if (save && !name) return setMessage("保存する名前を入力してください。");
+    onSubmit(draft, label, { ...s, name: save ? name : "" }, save ? name : null);
   };
 
   return (
     <form onSubmit={submit} noValidate autoComplete="off">
       <h1 tabIndex={-1}>出生情報を入力する</h1>
       <p class="lead">西洋占星術、インド占星術、秘教占星術、遺伝子易経、数秘術の計算結果を、一度の入力で確認できます。</p>
+      {people.length > 0 && <PeopleList people={people} busy={busy} onPick={onPick} onDelete={onDelete} />}
+      {people.length > 0 && (s !== EMPTY) && <div class="actions"><button type="button" class="btn secondary" onClick={() => { setS(EMPTY); setSave(false); setMessage(""); }}>別の人を新しく入力する(入力欄を空にする)</button></div>}
       <fieldset>
         <legend>生年月日</legend>
         <div class="date-row">
@@ -85,12 +100,39 @@ export function InputScreen({ initial, busy, onSubmit }: { initial: InputState |
       {needsTime && <PlacePicker state={s} set={set} />}
       <fieldset>
         <legend>入力情報の保存</legend>
-        <label class="check"><input type="checkbox" checked={save} onChange={(e) => { const on = e.currentTarget.checked; setSave(on); if (!on) clearSaved(); }} />入力情報をこの端末に保存する</label>
-        <p class="note">次回から入力を省けます。保存先はこの端末の中だけで、チェックを外すと消えます。共用の端末では使わないでください。</p>
+        <label class="check"><input type="checkbox" checked={save} onChange={(e) => setSave(e.currentTarget.checked)} />入力情報をこの端末に保存する</label>
+        {save && <div><label for="save-name">保存する名前</label><input id="save-name" maxLength={40} autoComplete="off" placeholder="自分" value={s.name} onInput={(e) => set({ name: e.currentTarget.value })} /></div>}
+        <p class="note">名前を付けて保存すると、次回からは「保存した人」から選ぶだけで結果を開けます。複数の人を保存でき、同じ名前で保存すると上書きします。保存先はこの端末の中だけです。共用の端末では使わないでください。ほかの人の情報を保存するときは、ご本人の了承を得てください。</p>
       </fieldset>
       {message && <p class="alert" role="alert">{message}</p>}
       <div class="actions"><button class="btn primary" disabled={busy}>確認へ進む</button></div>
     </form>
+  );
+}
+
+/** 保存した人の一覧。選ぶとすぐに結果を開く。人数が増えたら名前で探せる */
+function PeopleList({ people, busy, onPick, onDelete }: { people: readonly SavedPerson[]; busy: boolean; onPick: (p: SavedPerson) => void; onDelete: (id: string) => void }) {
+  const [q, setQ] = useState("");
+  const [asking, setAsking] = useState<string | null>(null);
+  const key = q.normalize("NFKC").trim().toLowerCase();
+  const shown = key ? people.filter((p) => p.name.normalize("NFKC").toLowerCase().includes(key)) : people;
+  return (
+    <section class="people" aria-labelledby="people-title">
+      <h2 id="people-title">保存した人</h2>
+      <p class="note">名前を押すと、その人の結果を開きます。</p>
+      {people.length > 3 && <div><label for="people-search">名前で探す</label><input id="people-search" type="search" autoComplete="off" value={q} onInput={(e) => setQ(e.currentTarget.value)} /></div>}
+      <ul class="people-list">
+        {shown.map((p) => (
+          <li key={p.id}>
+            <button type="button" class="person" disabled={busy} onClick={() => onPick(p)}>{p.name}<small>{p.draft.date}{p.draft.time ? ` ${p.draft.time}` : ""}{p.placeLabel ? ` ${p.placeLabel}` : ""}</small></button>
+            {asking === p.id
+              ? <span class="person-ask" role="group" aria-label={`${p.name}の保存を消す確認`}><button type="button" class="link" onClick={() => { setAsking(null); onDelete(p.id); }}>消す</button><button type="button" class="link" onClick={() => setAsking(null)}>やめる</button></span>
+              : <button type="button" class="link" aria-label={`${p.name}の保存を消す`} onClick={() => setAsking(p.id)}>消す</button>}
+          </li>
+        ))}
+      </ul>
+      {key && shown.length === 0 && <p class="note" role="status">その名前の人は保存されていません。</p>}
+    </section>
   );
 }
 

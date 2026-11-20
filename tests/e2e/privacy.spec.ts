@@ -26,7 +26,8 @@ test("すべての通信が同じ配信元の静的取得で、入力を含ま�
   }
   for (const mark of MARKS) expect(page.url().includes(mark), mark).toBe(false);
   expect(violations).toEqual([]);
-  expect(await page.evaluate(() => [localStorage.length, sessionStorage.length, document.cookie])).toEqual([0, 0, ""]);
+  // 端末には何も保存しない。読み込み直しに備えた入力だけを、このタブの中(sessionStorage)に置く
+  expect(await page.evaluate(() => [localStorage.length, Object.keys(sessionStorage), document.cookie])).toEqual([0, ["birth-profile-session"], ""]);
 });
 
 test("Chromium の実際のクリップボードにも書き込める", async ({ page, context, browserName }) => {

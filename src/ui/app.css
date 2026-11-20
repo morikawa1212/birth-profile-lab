@@ -267,3 +267,15 @@ a.dictionary-link { text-decoration: none; min-height: 44px; padding: 8px 18px; 
 .reading-next { margin: 12px 0 8px; padding: 0; list-style: none; display: grid; gap: 10px; }
 .reading-next-label { font-weight: 700; }
 .reading-chain { display: block; line-height: 1.9; }
+
+/* 保存した人 */
+.people { margin: 8px 0 24px; padding: 14px 16px; background: var(--tint); border-radius: 8px; }
+.people h2 { margin: 0 0 4px; font-size: 18px; }
+.people-list { list-style: none; margin: 10px 0 0; padding: 0; display: grid; gap: 8px; }
+.people-list li { display: flex; align-items: center; gap: 12px; }
+.people-list .person { flex: 1; min-width: 0; text-align: left; padding: 10px 14px; border: 1px solid var(--line); border-radius: 8px; background: #fff; font: inherit; font-weight: 700; color: var(--text); cursor: pointer; }
+.people-list .person:hover:not(:disabled) { border-color: var(--accent); }
+.people-list .person small { display: block; font-weight: 400; color: var(--sub); font-size: 14.5px; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+.person-ask { display: inline-flex; gap: 12px; }
+.person-name { margin: -6px 0 12px; color: var(--sub); }
+.person-name strong { color: var(--text); }

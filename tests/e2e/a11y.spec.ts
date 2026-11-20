@@ -28,3 +28,14 @@ test("遺伝子易経のラインの解説を開いた状態", async ({ page }) 
   for (const s of await page.locator(".lines-guide > summary").all()) await s.click();
   await check(page);
 });
+test("保存した人がいる入力画面", async ({ page }) => {
+  await page.goto("./");
+  await page.evaluate(() => {
+    const draft = { date: "2000-01-01", timeAccuracy: "unknown" };
+    localStorage.setItem("birth-profile-people", JSON.stringify(["あおい", "あかね", "みどり", "むらさき"].map((name, i) => ({ id: `p${i}`, name, draft, placeLabel: "" }))));
+  });
+  await page.reload();
+  await page.getByRole("button", { name: "あおいの保存を消す" }).click();
+  await page.getByLabel("入力情報をこの端末に保存する").check();
+  await check(page);
+});

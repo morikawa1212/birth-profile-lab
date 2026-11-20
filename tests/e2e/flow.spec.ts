@@ -136,48 +136,119 @@ test("入力エラー: 未来の日付、未入力", async ({ page }) => {
   await expect(page.getByRole("alert")).toContainText("実在");
 });
 
-test("チェックしたときだけ保存し、次回は入力済みで開き、外すと消える", async ({ page }) => {
+test("名前を付けたときだけ保存し、保存した人から結果を開ける。消すと残らない", async ({ page }) => {
   await toResults(page, SYNTHETIC);
   expect(await page.evaluate(() => localStorage.length)).toBe(0);
 
-  await page.goto("./");
+  await page.getByRole("button", { name: "入力をやり直す" }).click();
+  await expect(page.getByRole("heading", { name: "保存した人" })).toHaveCount(0);
   const box = page.getByLabel("入力情報をこの端末に保存する");
   await expect(box).not.toBeChecked();
-  await fillBirth(page, SYNTHETIC);
   await box.check();
   await page.getByRole("button", { name: "確認へ進む" }).click();
+  await expect(page.getByRole("alert")).toHaveText("保存する名前を入力してください。");
+  await page.getByLabel("保存する名前").fill("テスト太郎");
+  await page.getByRole("button", { name: "確認へ進む" }).click();
   await expect(page.getByRole("heading", { level: 1, name: "計算の条件を確認する" })).toBeVisible();
+  // 保存は、計算できたあとに行う
+  expect(await page.evaluate(() => localStorage.length)).toBe(0);
+  await page.getByRole("button", { name: "この条件で計算する" }).click();
+  await expect(page.getByText("表示中: テスト太郎")).toBeVisible();
   expect(await page.evaluate(() => localStorage.length)).toBe(1);
 
-  await page.reload();
-  await expect(page.getByLabel("年(西暦)")).toHaveValue("2000");
-  await expect(page.getByLabel("時刻", { exact: true })).toHaveValue("12:00");
-  await expect(page.getByText("東京都千代田区")).toBeVisible();
-  await expect(box).toBeChecked();
+  // 2人目を新しく入力して保存する
+  await page.getByRole("button", { name: "入力をやり直す" }).click();
+  await expect(page.locator(".people-list li")).toHaveCount(1);
+  await page.getByRole("button", { name: /別の人を新しく入力する/ }).click();
+  await expect(page.getByLabel("年(西暦)")).toHaveValue("");
+  await expect(box).not.toBeChecked();
+  await fillBirth(page, { y: "2001", m: "2", d: "3", accuracy: "不明" });
+  await box.check();
+  await page.getByLabel("保存する名前").fill("テスト花子");
   await page.getByRole("button", { name: "確認へ進む" }).click();
   await page.getByRole("button", { name: "この条件で計算する" }).click();
+  await expect(page.getByText("表示中: テスト花子")).toBeVisible();
+
+  // 保存した人を選ぶと、確認の画面を通らずに結果を開く
+  await page.getByRole("button", { name: "入力をやり直す" }).click();
+  await expect(page.locator(".people-list li")).toHaveCount(2);
+  await page.locator(".people-list .person", { hasText: "テスト太郎" }).click();
+  await expect(page.getByRole("heading", { level: 1, name: "計算結果の概要" })).toBeVisible();
+  await expect(page.getByText("表示中: テスト太郎")).toBeVisible();
   await expect(page.getByRole("link", { name: /^ライフパス 4/ })).toBeVisible();
+  await expect(page.getByRole("link", { name: /^ライフワーク 38\.1/ })).toBeVisible();
 
-  await page.goto("./");
+  // 読み込み直しても、保存した人の一覧は残る。消すと残らない
+  await page.getByRole("button", { name: "入力をやり直す" }).click();
   await page.reload();
-  await box.uncheck();
+  await expect(page.locator(".people-list li")).toHaveCount(2);
+  await page.getByRole("button", { name: "テスト花子の保存を消す" }).click();
+  await page.getByRole("group", { name: "テスト花子の保存を消す確認" }).getByRole("button", { name: "やめる" }).click();
+  await expect(page.locator(".people-list li")).toHaveCount(2);
+  await page.getByRole("button", { name: "テスト花子の保存を消す" }).click();
+  await page.getByRole("group", { name: "テスト花子の保存を消す確認" }).getByRole("button", { name: "消す" }).click();
+  await expect(page.locator(".people-list li")).toHaveCount(1);
+  await page.getByRole("button", { name: "テスト太郎の保存を消す" }).click();
+  await page.getByRole("group", { name: "テスト太郎の保存を消す確認" }).getByRole("button", { name: "消す" }).click();
+  await expect(page.getByRole("heading", { name: "保存した人" })).toHaveCount(0);
   expect(await page.evaluate(() => localStorage.length)).toBe(0);
-  await page.reload();
-  await expect(page.getByLabel("年(西暦)")).toHaveValue("");
 });
 
-test("時刻不明と出生地不明の入力も保存できる", async ({ page }) => {
+test("同じ名前で保存すると上書きし、人数が増えると名前で探せる。以前の版の保存も引き継ぐ", async ({ page }) => {
   await page.goto("./");
-  await fillBirth(page, { y: "2000", m: "1", d: "1", accuracy: "不明" });
-  await page.getByLabel("入力情報をこの端末に保存する").check();
-  await page.getByRole("button", { name: "確認へ進む" }).click();
-  await expect(page.getByRole("heading", { level: 1, name: "計算の条件を確認する" })).toBeVisible();
+  await page.evaluate(() => {
+    const draft = { date: "2000-01-01", timeAccuracy: "unknown" };
+    localStorage.setItem("birth-profile-people", JSON.stringify(["あおい", "あかね", "みどり", "むらさき"].map((name, i) => ({ id: `p${i}`, name, draft, placeLabel: "" }))));
+  });
   await page.reload();
-  await expect(page.getByLabel("不明", { exact: true })).toBeChecked();
+  await expect(page.locator(".people-list li")).toHaveCount(4);
+  await page.getByLabel("名前で探す").fill("あ");
+  await expect(page.locator(".people-list .person")).toHaveText([/^あおい/, /^あかね/]);
+  await page.getByLabel("名前で探す").fill("いない");
+  await expect(page.getByText("その名前の人は保存されていません。")).toBeVisible();
+  await page.getByLabel("名前で探す").fill("");
+
+  // 同じ名前で保存すると、人数は増えずに内容が入れ替わる
+  await fillBirth(page, { y: "1999", m: "12", d: "31", accuracy: "不明" });
+  await page.getByLabel("入力情報をこの端末に保存する").check();
+  await page.getByLabel("保存する名前").fill("みどり");
+  await page.getByRole("button", { name: "確認へ進む" }).click();
+  await page.getByRole("button", { name: "この条件で計算する" }).click();
+  await expect(page.getByText("表示中: みどり")).toBeVisible();
+  const saved = await page.evaluate(() => JSON.parse(localStorage.getItem("birth-profile-people")!) as { name: string; draft: { date: string } }[]);
+  expect(saved).toHaveLength(4);
+  expect(saved.find((p) => p.name === "みどり")!.draft.date).toBe("1999-12-31");
+
+  // 以前の版で保存した1件は、「保存した入力」として一覧に入る
+  await page.evaluate(() => {
+    localStorage.clear();
+    sessionStorage.clear();
+    localStorage.setItem("birth-profile-draft", JSON.stringify({ draft: { date: "2000-01-01", timeAccuracy: "unknown" }, placeLabel: "" }));
+  });
+  await page.reload();
+  await expect(page.locator(".people-list .person")).toHaveText([/^保存した入力/]);
+  expect(await page.evaluate(() => [localStorage.getItem("birth-profile-draft"), localStorage.length])).toEqual([null, 1]);
+  await page.locator(".people-list .person", { hasText: "保存した入力" }).click();
+  await expect(page.getByRole("link", { name: /^ライフパス 4/ })).toBeVisible();
+  await expect(page.getByText("この体系の計算には出生時刻が必要です。")).toHaveCount(4);
 });
 
-test("読み込み直すと入力も結果も残らない", async ({ page }) => {
+test("読み込み直しても見ていた画面に戻り、入力をやり直すと残らない", async ({ page }) => {
   await toResults(page, SYNTHETIC);
+  await page.getByRole("navigation", { name: "体系の切り替え" }).getByRole("link", { name: "遺伝子易経", exact: true }).click();
+  await page.reload();
+  await expect(page.getByRole("heading", { level: 1, name: "遺伝子易経" })).toBeVisible();
+  await expect(page.locator(".items").getByRole("link", { name: /^ライフワーク 38\.1/ })).toBeVisible();
+  // 項目の解説のページでも同じ
+  await page.locator(".items").getByRole("link", { name: /^ライフワーク 38\.1/ }).click();
+  await page.reload();
+  await expect(page.getByRole("heading", { level: 1, name: "ライフワーク" })).toBeVisible();
+  // 置いているのはこのタブの中だけで、端末には保存しない
+  expect(await page.evaluate(() => [localStorage.length, sessionStorage.length])).toEqual([0, 1]);
+
+  await page.getByRole("link", { name: "遺伝子易経へ戻る" }).click();
+  await page.getByRole("button", { name: "入力をやり直す" }).click();
+  expect(await page.evaluate(() => sessionStorage.length)).toBe(0);
   await page.reload();
   await expect(page.getByRole("heading", { level: 1, name: "出生情報を入力する" })).toBeVisible();
   await expect(page.getByLabel("年(西暦)")).toHaveValue("");
@@ -558,4 +629,18 @@ test("遺伝子易経のタブの最初に読む順番を案内し、あとの�
   // 案内から解説のページへ進める
   await guide.getByRole("link", { name: "ライフワーク 38.1" }).click();
   await expect(page.getByRole("heading", { level: 1, name: "ライフワーク" })).toBeVisible();
+});
+
+test("結果を見たあとに入力をやり直しても、もう一度確認と計算ができる", async ({ page }) => {
+  // Safari では、1回目の計算のあとにワーカーの状態が消え、2回目の確認が失敗していた
+  await toResults(page, SYNTHETIC);
+  await page.getByRole("button", { name: "入力をやり直す" }).click();
+  await page.getByRole("button", { name: "確認へ進む" }).click();
+  await expect(page.getByRole("heading", { level: 1, name: "計算の条件を確認する" })).toBeVisible();
+  await page.getByRole("button", { name: "この条件で計算する" }).click();
+  await expect(page.getByRole("heading", { level: 1, name: "計算結果の概要" })).toBeVisible();
+  await page.getByRole("button", { name: "入力をやり直す" }).click();
+  await page.getByLabel("緯度・経度で入力").check();
+  await expect(page.getByLabel("タイムゾーン")).toContainText("Asia/Tokyo");
+  await expect(page.getByRole("alert")).toHaveCount(0);
 });

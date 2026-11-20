@@ -23,7 +23,7 @@ export function OfficialNote() {
   return <p class="notice">{NOT_OFFICIAL}<ExtLink href={OFFICIAL_URL}>公式サイト(日本語)</ExtLink>をご覧ください。</p>;
 }
 
-export function ResultsScreen({ result, tab, time, placeLabel, content, onRestart }: { result: CalcResult; tab: string; time?: string; placeLabel: string; content: ContentMap; onRestart: () => void }) {
+export function ResultsScreen({ result, tab, time, placeLabel, personName = "", content, onRestart }: { result: CalcResult; tab: string; time?: string; placeLabel: string; personName?: string; content: ContentMap; onRestart: () => void }) {
   const summary: BirthSummary = { birth: result.birth, placeLabel, ...(time ? { time } : {}) };
   const active = tab === "overview" || MODULE_ORDER.includes(tab as never) ? tab : "overview";
   const tabs = [["overview", "概要"], ...MODULE_ORDER.map((m) => [m, MODULE_LABELS[m]!])] as const;
@@ -38,6 +38,7 @@ export function ResultsScreen({ result, tab, time, placeLabel, content, onRestar
   return (
     <section>
       <h1 tabIndex={-1}>{active === "overview" ? "計算結果の概要" : MODULE_LABELS[active]}</h1>
+      {personName && <p class="person-name">表示中: <strong>{personName}</strong></p>}
       <nav class="tabs" aria-label="体系の切り替え">
         {tabs.map(([id, label]) => <a key={id} href={`#${id}`} aria-current={active === id ? "page" : undefined}>{label}</a>)}
       </nav>
