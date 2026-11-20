@@ -24,6 +24,7 @@ test("遺伝子易経のラインの解説を開いた状態", async ({ page }) 
   await page.route("**/content/ja.json", (r) => r.fulfill({ json: { schemaVersion: 1, records: lineRecords() } }));
   await toResults(page, SYNTHETIC);
   await page.goto("./#gene_keys");
+  for (const s of await page.locator("details.card > summary").all()) await s.click();
   for (const s of await page.locator(".lines-guide > summary").all()) await s.click();
   await check(page);
 });

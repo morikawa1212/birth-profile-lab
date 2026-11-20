@@ -45,3 +45,13 @@ export function activationLinesText(d: GeneKeysData, content: ContentMap, brief 
   }
   return lines;
 }
+
+/** 3つの道と、その中のスフィアを読む順番。[解説のID, 計算結果の項目ID]。ブランドはライフワーク、ヴィーナスの道の目的は目的と同じ配置を、別の道の視点で読む */
+export const GK_PATHS: readonly { id: string; label: string; spheres: readonly (readonly [string, string])[] }[] = [
+  { id: "activation", label: "変容活性化の道", spheres: [["lifes_work", "lifes_work"], ["evolution", "evolution"], ["radiance", "radiance"], ["purpose", "purpose"]] },
+  { id: "venus", label: "ヴィーナスの道", spheres: [["purpose_venus", "purpose"], ["attraction", "attraction"], ["iq", "iq"], ["eq", "eq"], ["sq", "sq"], ["core", "core"]] },
+  { id: "pearl", label: "パールの道", spheres: [["vocation", "vocation"], ["culture", "culture"], ["brand", "lifes_work"], ["pearl", "pearl"]] },
+];
+
+/** 表や案内で使う短い呼び名。別の道の視点で読むスフィアには元のスフィアを、コアには「聖なる傷」を添える */
+export const SPHERE_SHORT: Readonly<Record<string, string>> = { purpose_venus: "目的(人間関係)", core: "コア(聖なる傷)", brand: "ブランド(ライフワーク)" };

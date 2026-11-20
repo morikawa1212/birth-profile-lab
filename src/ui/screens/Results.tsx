@@ -16,6 +16,7 @@ import { GROUP_LABELS, MISSING_LABELS, MODULE_LABELS, MODULE_ORDER, settingRows,
 import { DICTIONARY_SEARCH_URL, INQUIRY_URL, NOT_OFFICIAL, OFFICIAL_URL, SESSION_URL } from "../site";
 import { ExtLink } from "../ExtLink";
 import { ActivationLines } from "../charts/ActivationLines";
+import { ReadingOrder } from "../charts/ReadingOrder";
 import { SphereLines } from "../charts/SphereLines";
 
 export function OfficialNote() {
@@ -170,6 +171,9 @@ function Overview({ result, summary, content }: { result: CalcResult; summary: B
   );
 }
 
+/** 最初は閉じておくグループ */
+const LATER_GROUPS = new Set(["venus", "pearl"]);
+
 function ModuleView({ module: m, content }: { module: ModuleResult; content: ContentMap }) {
   const groups = new Map<string, ResultItem[]>();
   for (const i of m.items) groups.set(i.group ?? "", [...(groups.get(i.group ?? "") ?? []), i]);
@@ -182,6 +186,7 @@ function ModuleView({ module: m, content }: { module: ModuleResult; content: Con
       {m.moduleId === "gene_keys" && m.status !== "unavailable" && <div><DictionaryLink module={m} /></div>}
       {m.moduleId === "western" && m.data ? <HouseNote data={m.data as WesternData} /> : null}
       {m.moduleId === "western" && m.data ? <WesternChart module={m} content={content} /> : null}
+      {m.moduleId === "gene_keys" && m.data ? <ReadingOrder module={m} content={content} /> : null}
       {m.moduleId === "gene_keys" && m.data ? <GeneKeysChart module={m} content={content} /> : null}
       {m.moduleId === "gene_keys" && m.data ? <ActivationLines module={m} content={content} /> : null}
       {m.moduleId === "gene_keys" && m.data ? <SphereLines module={m} content={content} /> : null}
@@ -189,7 +194,13 @@ function ModuleView({ module: m, content }: { module: ModuleResult; content: Con
       {m.moduleId === "esoteric" && m.data ? <EsotericChart data={m.data as EsotericData} content={content} /> : null}
       {m.moduleId === "vedic" && m.data && !m.items.some((i) => i.id === "lagna") ? <p class="notice">出生地がないため、ラグナと室は保留しています。</p> : null}
       {m.moduleId === "vedic" && m.data ? <VedicChart module={m} content={content} /> : null}
-      {[...groups].map(([g, items]) => (
+      {[...groups].map(([g, items]) => LATER_GROUPS.has(g) ? (
+        // 遺伝子易経の2つ目・3つ目の道は、最初は閉じておく(読む順番の案内に合わせる)
+        <details key={g} class="card">
+          <summary>{GROUP_LABELS[g] ?? g}({items.length}件)</summary>
+          <ul class="items">{items.map((i) => <ItemRow key={i.id} moduleId={m.moduleId} item={i} content={content} expandable />)}</ul>
+        </details>
+      ) : (
         <section key={g} class="card">
           <h2>{GROUP_LABELS[g] ?? g}</h2>
           <ul class="items">{items.map((i) => <ItemRow key={i.id} moduleId={m.moduleId} item={i} content={content} expandable />)}</ul>

@@ -5,20 +5,10 @@ import type { ModuleResult } from "../../core/types";
 import type { GeneKeysData } from "../../modules/gene_keys/index";
 import type { ContentMap } from "../content";
 import { ExtLink } from "../ExtLink";
-import { lineName } from "../geneKeysLines";
+import { GK_PATHS as PATHS, lineName, SPHERE_SHORT as SHORT } from "../geneKeysLines";
 import { MiniMarkdown } from "../MiniMarkdown";
 
 const LINES = [1, 2, 3, 4, 5, 6] as const;
-/** [解説のID, 計算結果の項目ID]。ブランドはライフワーク、ヴィーナスの道の目的は目的と同じ配置を、別の道の視点で読む */
-const PATHS: readonly { id: string; label: string; spheres: readonly (readonly [string, string])[] }[] = [
-  { id: "activation", label: "変容活性化の道", spheres: [["lifes_work", "lifes_work"], ["evolution", "evolution"], ["radiance", "radiance"], ["purpose", "purpose"]] },
-  { id: "venus", label: "ヴィーナスの道", spheres: [["purpose_venus", "purpose"], ["attraction", "attraction"], ["iq", "iq"], ["eq", "eq"], ["sq", "sq"], ["core", "core"]] },
-  { id: "pearl", label: "パールの道", spheres: [["vocation", "vocation"], ["culture", "culture"], ["brand", "lifes_work"], ["pearl", "pearl"]] },
-];
-
-/** 自分の配置の表で使う短い呼び名。別の道の視点で読むスフィアには元のスフィアを、コアには「聖なる傷」を添える */
-const SHORT: Readonly<Record<string, string>> = { purpose_venus: "目的(人間関係)", core: "コア(聖なる傷)", brand: "ブランド(ライフワーク)" };
-
 export function SphereLines({ module: m, content }: { module: ModuleResult; content: ContentMap }) {
   const d = m.data as GeneKeysData;
   const name = (sphere: string, n: number) => lineName(content.get(`gk.sphere.${sphere}.line.${n}`)?.title);
@@ -27,8 +17,8 @@ export function SphereLines({ module: m, content }: { module: ModuleResult; cont
   if (!paths.length) return null;
   const guide = content.get("gk.spherelines.guide");
   return (
-    <section class="card sphere-lines" aria-labelledby="sphere-lines-title">
-      <h2 id="sphere-lines-title">{guide?.title ?? "スフィアごとのライン"}</h2>
+    <details class="card sphere-lines">
+      <summary>{guide?.title ?? "スフィアごとのライン"}(あなたの配置での読み方)</summary>
       <p class="note">同じラインでも、スフィアによって読み方が変わります。あなたの配置では、次のようになります。スフィアの名前を押すと、詳しい解説のページが開きます。</p>
       {paths.map((p) => (
         <div key={p.id} class="table-scroll lines-table">
@@ -76,6 +66,6 @@ export function SphereLines({ module: m, content }: { module: ModuleResult; cont
           </>
         ) : null}
       </details>
-    </section>
+    </details>
   );
 }

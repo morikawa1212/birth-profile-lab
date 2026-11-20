@@ -24,8 +24,8 @@ export function ActivationLines({ module: m, content }: { module: ModuleResult; 
   ];
   const mine = (n: number) => [n === conscious ? "意識的" : "", n === unconscious ? "無意識的" : ""].filter(Boolean).join("・");
   return (
-    <section class="card activation-lines" aria-labelledby="activation-lines-title">
-      <h2 id="activation-lines-title">活性化の道のライン</h2>
+    <details class="card activation-lines">
+      <summary>活性化の道のライン: {pair}{own?.title ? `(${own.title})` : ""}</summary>
       <p class="lines-pair">あなたのラインの組み合わせは <strong>{pair}</strong>{own?.title ? `(${own.title})` : ""}です。</p>
       {own?.body && <p>{own.body}</p>}
       <dl class="lines-own">
@@ -78,6 +78,6 @@ export function ActivationLines({ module: m, content }: { module: ModuleResult; 
           ))}
         </details>
       )}
-    </section>
+    </details>
   );
 }

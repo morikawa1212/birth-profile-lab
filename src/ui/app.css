@@ -255,3 +255,15 @@ a.dictionary-link { text-decoration: none; min-height: 44px; padding: 8px 18px; 
   .lines-table tbody th:nth-child(1), .lines-table tbody td { border-bottom: 0; width: auto; }
   .lines-table tbody td:last-child { grid-column: 1 / -1; padding-top: 0; font-weight: 700; }
 }
+
+/* はじめての方へ: 読む順番 */
+.reading-order { border-left: 4px solid #0b7a86; }
+.reading-steps { margin: 12px 0; padding: 0; list-style: none; counter-reset: step; display: grid; gap: 8px; }
+.reading-steps li { counter-increment: step; position: relative; padding: 8px 12px 8px 48px; border: 1px solid var(--line); border-radius: 8px; background: #fff; }
+.reading-steps li::before { content: counter(step); position: absolute; left: 12px; top: 10px; width: 26px; height: 26px; border-radius: 50%; background: #0b6a75; color: #fff; font-weight: 700; display: flex; align-items: center; justify-content: center; font-size: 15px; }
+.reading-steps a { font-weight: 700; font-size: 17px; }
+.reading-steps strong { font-variant-numeric: tabular-nums; margin-left: 4px; }
+.reading-steps small, .reading-next small { display: block; color: var(--sub); font-size: 14.5px; }
+.reading-next { margin: 12px 0 8px; padding: 0; list-style: none; display: grid; gap: 10px; }
+.reading-next-label { font-weight: 700; }
+.reading-chain { display: block; line-height: 1.9; }

@@ -13,8 +13,10 @@ test("入力から結果まで、Python 基準と同じ値が表示される", a
   await expect(page.getByRole("heading", { name: "計算結果の概要" })).toBeVisible();
   await page.getByRole("link", { name: "遺伝子易経", exact: true }).first().click();
   const want: Record<string, string> = { ライフワーク: "38.1", 進化: "39.1", 輝き: "48.3", 目的: "21.3", 引き寄せ: "29.3", "知能指数（IQ）": "34.2", "心の知能指数（EQ）": "30.4", "魂の知能指数（SQ）": "29.5", コア: "26.6", 天職: "26.6", 文化: "27.1", パール: "42.5" };
+  // ヴィーナスの道とパールの道は最初は閉じているので、開いてから確かめる
+  for (const x of await page.locator("details.card > summary", { hasText: /の道\(\d件\)/ }).all()) await x.click();
   for (const [label, value] of Object.entries(want)) {
-    await expect(page.getByRole("link", { name: `${label} ${value}` })).toBeVisible();
+    await expect(page.locator(".items").getByRole("link", { name: `${label} ${value}` })).toBeVisible();
   }
   await expect(page.getByRole("link", { name: "公式サイト(日本語)" })).toHaveAttribute("href", "https://genekeys-japan.jp/");
   await page.getByRole("link", { name: "インド占星術", exact: true }).click();
@@ -478,6 +480,9 @@ test("遺伝子易経のタブで、活性化の道の自分のラインがわ�
   await toResults(page, SYNTHETIC);
   await page.goto("./#gene_keys");
   const card = page.locator(".activation-lines");
+  // 閉じた状態でも、見出しで自分の組み合わせがわかる
+  await expect(card.locator("> summary")).toHaveText("活性化の道のライン: 1/3(名前1／名前3)");
+  await card.locator("> summary").click();
   // 合成データはライフワーク 38.1、輝き 48.3
   await expect(card.locator(".lines-pair")).toHaveText("あなたのラインの組み合わせは 1/3(名前1／名前3)です。");
   await expect(card).toContainText("テーマ13");
@@ -485,7 +490,7 @@ test("遺伝子易経のタブで、活性化の道の自分のラインがわ�
   await expect(card).toContainText("ライフワーク 38.1、進化 39.1");
   await expect(card).toContainText("無意識的・身体的な性質: 第3ライン 名前3");
   await expect(card).toContainText("輝き 48.3、目的 21.3");
-  await card.locator("summary").click();
+  await card.locator(".lines-guide > summary").click();
   await expect(card.locator("tr.is-mine")).toHaveCount(3);
   await expect(card.locator("tr", { hasText: "3/5 名前3／名前5" })).not.toHaveClass(/is-mine/);
 });
@@ -494,6 +499,8 @@ test("解説がなくても、活性化の道のラインの数字は表示す�
   await page.route("**/content/ja.json", (r) => r.fulfill({ json: { schemaVersion: 1, records: [] } }));
   await toResults(page, SYNTHETIC);
   await page.goto("./#gene_keys");
+  await expect(page.locator(".activation-lines > summary")).toHaveText("活性化の道のライン: 1/3");
+  await page.locator(".activation-lines > summary").click();
   await expect(page.locator(".activation-lines .lines-pair")).toHaveText("あなたのラインの組み合わせは 1/3です。");
   await expect(page.locator(".activation-lines details")).toHaveCount(0);
 });
@@ -503,12 +510,13 @@ test("遺伝子易経のタブで、スフィアごとの自分のラインと6�
   await toResults(page, SYNTHETIC);
   await page.goto("./#gene_keys");
   const card = page.locator(".sphere-lines");
+  await card.locator("> summary").click();
   // 合成データはライフワーク 38.1、目的 21.3。ブランドはライフワーク、ヴィーナスの道の目的は目的と同じ配置を使う
   await expect(card.locator(".lines-table tbody tr")).toHaveCount(14);
   await expect(card.locator("tr", { hasText: "ブランド(ライフワーク)" })).toContainText("38.1");
   await expect(card.locator("tr", { hasText: "ブランド(ライフワーク)" })).toContainText("brandの1");
   await expect(card.locator("tr", { hasText: "目的(人間関係)" })).toContainText("purpose_venusの3");
-  await card.locator("summary").click();
+  await card.locator(".lines-guide > summary").click();
   await expect(card.locator(".line-list")).toHaveCount(14);
   await expect(card.locator(".line-list li.is-mine")).toHaveCount(14);
   await expect(card.locator(".sphere-block", { hasText: "ブランド(長い名前)" }).locator("li.is-mine")).toHaveText("1brandの1あなた");
@@ -525,4 +533,29 @@ test("解説がないときは、スフィアごとのラインのカードを�
   await page.goto("./#gene_keys");
   await expect(page.locator(".activation-lines")).toBeVisible();
   await expect(page.locator(".sphere-lines")).toHaveCount(0);
+});
+
+test("遺伝子易経のタブの最初に読む順番を案内し、あとの道は閉じておく", async ({ page }) => {
+  await page.route("**/content/ja.json", (r) => r.fulfill({ json: { schemaVersion: 1, records: lineRecords() } }));
+  await toResults(page, SYNTHETIC);
+  await page.goto("./#gene_keys");
+  const guide = page.locator(".reading-order");
+  await expect(guide.getByRole("heading", { name: "はじめての方へ: 読む順番" })).toBeVisible();
+  // 変容活性化の道の4つを、ライフワークから順に並べる
+  await expect(guide.locator(".reading-steps li a")).toHaveText(["ライフワーク 38.1", "進化 39.1", "輝き 48.3", "目的 21.3"]);
+  await expect(guide.locator(".reading-steps li").first()).toContainText("lifes_workの1");
+  await expect(guide.locator(".reading-next li")).toHaveCount(2);
+  await expect(guide.locator(".reading-next li").first()).toContainText("次に: ヴィーナスの道");
+  await expect(guide.locator(".reading-next li").first()).toContainText("目的(人間関係) → 引き寄せ");
+  await expect(guide.locator(".reading-next li").nth(1)).toContainText("その次に: パールの道");
+  // 案内はチャートより前にある
+  expect(await guide.evaluate((el) => !!(el.compareDocumentPosition(document.querySelector(".gk-chart")!) & Node.DOCUMENT_POSITION_FOLLOWING))).toBe(true);
+  // 変容活性化の道の一覧は開いたまま、ヴィーナスの道とパールの道は閉じている
+  await expect(page.getByRole("link", { name: /^進化 39\.1/ }).last()).toBeVisible();
+  await expect(page.getByRole("link", { name: /^引き寄せ 29\.3/ })).toBeHidden();
+  await page.locator("details.card > summary", { hasText: "ヴィーナスの道(5件)" }).click();
+  await expect(page.getByRole("link", { name: /^引き寄せ 29\.3/ })).toBeVisible();
+  // 案内から解説のページへ進める
+  await guide.getByRole("link", { name: "ライフワーク 38.1" }).click();
+  await expect(page.getByRole("heading", { level: 1, name: "ライフワーク" })).toBeVisible();
 });
