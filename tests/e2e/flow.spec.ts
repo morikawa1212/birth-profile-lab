@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 import { expect, test } from "@playwright/test";
-import { fillBirth, SYNTHETIC, toConfirm, toResults } from "./helpers";
+import { fillBirth, lineRecords, SYNTHETIC, toConfirm, toResults } from "./helpers";
 
 test("入力から結果まで、Python 基準と同じ値が表示される", async ({ page }) => {
   const errors: string[] = [];
@@ -496,4 +496,33 @@ test("解説がなくても、活性化の道のラインの数字は表示す�
   await page.goto("./#gene_keys");
   await expect(page.locator(".activation-lines .lines-pair")).toHaveText("あなたのラインの組み合わせは 1/3です。");
   await expect(page.locator(".activation-lines details")).toHaveCount(0);
+});
+
+test("遺伝子易経のタブで、スフィアごとの自分のラインと6つのラインの一覧が見られる", async ({ page }) => {
+  await page.route("**/content/ja.json", (r) => r.fulfill({ json: { schemaVersion: 1, records: lineRecords() } }));
+  await toResults(page, SYNTHETIC);
+  await page.goto("./#gene_keys");
+  const card = page.locator(".sphere-lines");
+  // 合成データはライフワーク 38.1、目的 21.3。ブランドはライフワーク、ヴィーナスの道の目的は目的と同じ配置を使う
+  await expect(card.locator(".lines-table tbody tr")).toHaveCount(14);
+  await expect(card.locator("tr", { hasText: "ブランド(ライフワーク)" })).toContainText("38.1");
+  await expect(card.locator("tr", { hasText: "ブランド(ライフワーク)" })).toContainText("brandの1");
+  await expect(card.locator("tr", { hasText: "目的(人間関係)" })).toContainText("purpose_venusの3");
+  await card.locator("summary").click();
+  await expect(card.locator(".line-list")).toHaveCount(14);
+  await expect(card.locator(".line-list li.is-mine")).toHaveCount(14);
+  await expect(card.locator(".sphere-block", { hasText: "ブランド(長い名前)" }).locator("li.is-mine")).toHaveText("1brandの1あなた");
+  await expect(card).toContainText("道の説明。");
+  await expect(card.getByRole("link", { name: "本A" })).toHaveAttribute("target", "_blank");
+  // スフィアの詳しい解説のページにも、もう一方の道での読み方が出る
+  await card.locator("tbody").getByRole("link", { name: "ライフワーク", exact: true }).click();
+  await expect(page.getByRole("heading", { name: "brand 第1ライン: brandの1" })).toBeVisible();
+});
+
+test("解説がないときは、スフィアごとのラインのカードを出さない", async ({ page }) => {
+  await page.route("**/content/ja.json", (r) => r.fulfill({ json: { schemaVersion: 1, records: [] } }));
+  await toResults(page, SYNTHETIC);
+  await page.goto("./#gene_keys");
+  await expect(page.locator(".activation-lines")).toBeVisible();
+  await expect(page.locator(".sphere-lines")).toHaveCount(0);
 });

@@ -25,3 +25,18 @@ export async function toResults(page: Page, b: Birth) {
   await expect(page.getByRole("heading", { level: 1, name: "計算結果の概要" })).toBeVisible();
 }
 export const SYNTHETIC: Birth = { y: "2000", m: "1", d: "1", time: "12:00", place: "東京都千代田区" };
+
+/** 遺伝子易経のラインの画面を確かめるための、合成の解説データ */
+export function lineRecords(): object[] {
+  const rec = (key: string, title: string | undefined, body: string, extra = {}) => ({ key, locale: "ja", title, body, sources: [], rights: { status: "owner_provided" }, review: "approved", ...extra });
+  const spheres = ["lifes_work", "evolution", "radiance", "purpose", "purpose_venus", "attraction", "iq", "eq", "sq", "core", "vocation", "culture", "brand", "pearl"];
+  return [
+    rec("gk.profile.guide", "ラインの説明", "説明の本文。", { sections: [{ heading: "6つのライン", body: "節1。" }, { heading: "12種類", body: "節2。" }] }),
+    ...[1, 3, 5].map((n) => rec(`gk.profile.line.${n}`, `名前${n}`, `成長${n}`, { summary: `性質${n}` })),
+    rec("gk.profile.pair.1_3", "名前1／名前3", "テーマ13"), rec("gk.profile.pair.3_5", "名前3／名前5", "テーマ35"),
+    rec("gk.spherelines.guide", "スフィアごとのライン", "一覧の説明。", { sources: [{ title: "本A", url: "https://example.com/book" }] }),
+    rec("gk.spherelines.path.venus", undefined, "道の説明。"),
+    rec("gk.spherelines.sphere.brand", "ブランド(長い名前)", "ブランドの説明。"),
+    ...spheres.flatMap((s) => [1, 2, 3, 4, 5, 6].map((n) => rec(`gk.sphere.${s}.line.${n}`, `${s} 第${n}ライン: ${s}の${n}`, `${s}の${n}の本文。`))),
+  ];
+}

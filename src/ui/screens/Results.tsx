@@ -16,6 +16,7 @@ import { GROUP_LABELS, MISSING_LABELS, MODULE_LABELS, MODULE_ORDER, settingRows,
 import { DICTIONARY_SEARCH_URL, INQUIRY_URL, NOT_OFFICIAL, OFFICIAL_URL, SESSION_URL } from "../site";
 import { ExtLink } from "../ExtLink";
 import { ActivationLines } from "../charts/ActivationLines";
+import { SphereLines } from "../charts/SphereLines";
 
 export function OfficialNote() {
   return <p class="notice">{NOT_OFFICIAL}<ExtLink href={OFFICIAL_URL}>公式サイト(日本語)</ExtLink>をご覧ください。</p>;
@@ -183,6 +184,7 @@ function ModuleView({ module: m, content }: { module: ModuleResult; content: Con
       {m.moduleId === "western" && m.data ? <WesternChart module={m} content={content} /> : null}
       {m.moduleId === "gene_keys" && m.data ? <GeneKeysChart module={m} content={content} /> : null}
       {m.moduleId === "gene_keys" && m.data ? <ActivationLines module={m} content={content} /> : null}
+      {m.moduleId === "gene_keys" && m.data ? <SphereLines module={m} content={content} /> : null}
       {m.moduleId === "esoteric" && <p class="note">アリス・A・ベイリーの『秘教占星学』に基づき、西洋占星術と同じ天体の位置に、秘教的支配星と七光線を重ねています。西洋占星術のタブと見比べてみてください。</p>}
       {m.moduleId === "esoteric" && m.data ? <EsotericChart data={m.data as EsotericData} content={content} /> : null}
       {m.moduleId === "vedic" && m.data && !m.items.some((i) => i.id === "lagna") ? <p class="notice">出生地がないため、ラグナと室は保留しています。</p> : null}

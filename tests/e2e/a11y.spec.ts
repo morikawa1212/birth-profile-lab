@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test } from "@playwright/test";
-import { SYNTHETIC, toConfirm, toResults } from "./helpers";
+import { lineRecords, SYNTHETIC, toConfirm, toResults } from "./helpers";
 
 const check = async (page: import("@playwright/test").Page) => {
   const { violations } = await new AxeBuilder({ page: page as never }).withTags(["wcag2a", "wcag2aa", "wcag21aa"]).analyze();
@@ -20,3 +20,10 @@ test("概要と各体系", async ({ page }) => {
   await check(page);
 });
 test("このサイトについて", async ({ page }) => { await page.goto("./#about"); await check(page); });
+test("遺伝子易経のラインの解説を開いた状態", async ({ page }) => {
+  await page.route("**/content/ja.json", (r) => r.fulfill({ json: { schemaVersion: 1, records: lineRecords() } }));
+  await toResults(page, SYNTHETIC);
+  await page.goto("./#gene_keys");
+  for (const s of await page.locator(".lines-guide > summary").all()) await s.click();
+  await check(page);
+});

@@ -77,7 +77,9 @@ describe("遺伝子易経", () => {
     const r = await calculate(norm(BASE, BASE_UTC), engine, ["gene_keys"]);
     const item = r.gene_keys!.items.find((i) => i.id === "lifes_work")!;
     expect(item.value).toEqual({ key: 38, line: 1 });
-    expect(item.contentKeys).toEqual(["gk.sphere.lifes_work", "gk.key.38", "gk.line.1", "gk.sphere.lifes_work.line.1"]);
+    expect(item.contentKeys).toEqual(["gk.sphere.lifes_work", "gk.key.38", "gk.line.1", "gk.sphere.lifes_work.line.1", "gk.sphere.brand.line.1"]);
+    expect(r.gene_keys!.items.find((i) => i.id === "purpose")!.contentKeys.at(-1)).toMatch(/^gk\.sphere\.purpose_venus\.line\.[1-6]$/);
+    expect(r.gene_keys!.items.find((i) => i.id === "evolution")!.contentKeys).toHaveLength(4);
     expect(r.gene_keys!.items).toHaveLength(12);
     // コアと天職は同じ配置を別の道で読む
     const by = (id: string) => r.gene_keys!.items.find((i) => i.id === id)!;
