@@ -450,5 +450,5 @@ test("プロンプトの長さ: 1万字未満のタブでは上位モデルを�
 
 test("入力画面の説明に5つの体系がそろっている", async ({ page }) => {
   await page.goto("./");
-  await expect(page.locator(".lead").first()).toHaveText("遺伝子易経、西洋占星術、秘教占星術、インド占星術、数秘術の計算結果を、一度の入力で確認できます。");
+  await expect(page.locator(".lead").first()).toHaveText("西洋占星術、インド占星術、秘教占星術、遺伝子易経、数秘術の計算結果を、一度の入力で確認できます。");
 });

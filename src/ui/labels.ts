@@ -81,6 +81,6 @@ export const SUMMARY_ITEMS: Readonly<Record<string, readonly string[]>> = {
   vedic: ["lagna", "moon", "moon_nakshatra"],
   numerology: ["life_path", "birthday"],
 };
-export const MODULE_ORDER = ["gene_keys", "western", "esoteric", "vedic", "numerology"] as const;
+export const MODULE_ORDER = ["western", "vedic", "esoteric", "gene_keys", "numerology"] as const;
 export const MODULE_LABELS: Readonly<Record<string, string>> = { gene_keys: "遺伝子易経", western: "西洋占星術", esoteric: "秘教占星術", vedic: "インド占星術", numerology: "数秘術" };
 export const MISSING_LABELS: Readonly<Record<string, string>> = { time: "出生時刻", place: "出生地", date: "生年月日" };

@@ -62,7 +62,7 @@ export function InputScreen({ initial, busy, onSubmit }: { initial: InputState |
   return (
     <form onSubmit={submit} noValidate autoComplete="off">
       <h1 tabIndex={-1}>出生情報を入力する</h1>
-      <p class="lead">遺伝子易経、西洋占星術、秘教占星術、インド占星術、数秘術の計算結果を、一度の入力で確認できます。</p>
+      <p class="lead">西洋占星術、インド占星術、秘教占星術、遺伝子易経、数秘術の計算結果を、一度の入力で確認できます。</p>
       <fieldset>
         <legend>生年月日</legend>
         <div class="date-row">
