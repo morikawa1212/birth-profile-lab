@@ -467,3 +467,33 @@ test("アプリの外へのリンクは新しいタブで開く", async ({ page 
   await page.goto("./#about");
   await check();
 });
+
+test("遺伝子易経のタブで、活性化の道の自分のラインがわかる", async ({ page }) => {
+  const rec = (key: string, title: string, body: string, extra = {}) => ({ key, locale: "ja", title, body, sources: [], rights: { status: "owner_provided" }, review: "approved", ...extra });
+  await page.route("**/content/ja.json", (r) => r.fulfill({ json: { schemaVersion: 1, records: [
+    rec("gk.profile.guide", "ラインの説明", "説明の本文。", { sections: [{ heading: "6つのライン", body: "節1。" }, { heading: "12種類", body: "節2。" }] }),
+    rec("gk.profile.line.1", "名前1", "成長1", { summary: "性質1" }), rec("gk.profile.line.3", "名前3", "成長3", { summary: "性質3" }), rec("gk.profile.line.5", "名前5", "成長5", { summary: "性質5" }),
+    rec("gk.profile.pair.1_3", "名前1／名前3", "テーマ13"), rec("gk.profile.pair.3_5", "名前3／名前5", "テーマ35"),
+  ] } }));
+  await toResults(page, SYNTHETIC);
+  await page.goto("./#gene_keys");
+  const card = page.locator(".activation-lines");
+  // 合成データはライフワーク 38.1、輝き 48.3
+  await expect(card.locator(".lines-pair")).toHaveText("あなたのラインの組み合わせは 1/3(名前1／名前3)です。");
+  await expect(card).toContainText("テーマ13");
+  await expect(card).toContainText("意識的な性質: 第1ライン 名前1");
+  await expect(card).toContainText("ライフワーク 38.1、進化 39.1");
+  await expect(card).toContainText("無意識的・身体的な性質: 第3ライン 名前3");
+  await expect(card).toContainText("輝き 48.3、目的 21.3");
+  await card.locator("summary").click();
+  await expect(card.locator("tr.is-mine")).toHaveCount(3);
+  await expect(card.locator("tr", { hasText: "3/5 名前3／名前5" })).not.toHaveClass(/is-mine/);
+});
+
+test("解説がなくても、活性化の道のラインの数字は表示する", async ({ page }) => {
+  await page.route("**/content/ja.json", (r) => r.fulfill({ json: { schemaVersion: 1, records: [] } }));
+  await toResults(page, SYNTHETIC);
+  await page.goto("./#gene_keys");
+  await expect(page.locator(".activation-lines .lines-pair")).toHaveText("あなたのラインの組み合わせは 1/3です。");
+  await expect(page.locator(".activation-lines details")).toHaveCount(0);
+});

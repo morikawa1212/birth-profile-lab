@@ -215,3 +215,16 @@ a.dictionary-link { text-decoration: none; min-height: 44px; padding: 8px 18px; 
 .prompt-length legend { font-size: 15.5px; font-weight: 700; padding: 0; margin-bottom: 2px; float: left; width: 100%; }
 .prompt-length label { display: inline-flex; align-items: center; gap: 8px; min-height: 40px; font-weight: 400; }
 .prompt-length-note { margin-bottom: 10px; }
+
+/* 活性化の道のライン */
+.lines-pair { font-size: 18px; margin: 6px 0 8px; }
+.lines-pair strong { font-size: 24px; color: var(--accent-dark); font-variant-numeric: tabular-nums; margin: 0 2px; }
+.lines-own { margin: 12px 0; display: grid; gap: 10px; }
+.lines-own > div { border-left: 3px solid #0b7a86; padding: 2px 0 2px 12px; }
+.lines-own dt { font-weight: 700; }
+.lines-own dt small { display: block; font-weight: 400; color: var(--sub); font-size: 14.5px; font-variant-numeric: tabular-nums; }
+.lines-own dd { margin: 4px 0 0; }
+.lines-guide h3 { font-size: 17px; margin: 20px 0 6px; }
+.lines-guide p { white-space: pre-line; margin: 0 0 10px; }
+.lines-guide tr.is-mine td { background: #e6f3f4; }
+.mine-tag { display: inline-block; margin-left: 8px; padding: 0 8px; border-radius: 10px; background: #0b6a75; color: #fff; font-size: 13px; font-weight: 700; white-space: nowrap; }
