@@ -2,7 +2,7 @@
 import { describe, expect, it } from "vitest";
 import { calculate } from "../src/engine/calculate";
 import type { GeneKeysData } from "../src/modules/gene_keys/index";
-import { activationLines, LINE_PAIRS } from "../src/ui/charts/ActivationLines";
+import { activationLines, LINE_PAIRS } from "../src/ui/geneKeysLines";
 import { BASE, engine, norm } from "./helpers";
 
 describe("活性化の道のライン", () => {

@@ -2,9 +2,11 @@
 // 分析結果をコピー用のテキストにする。出生情報と解説本文も含める。
 import type { ModuleResult, NormalizedBirth, ResultItem } from "../core/types";
 import type { EsotericData } from "../modules/esoteric/index";
+import type { GeneKeysData } from "../modules/gene_keys/index";
 import type { NumerologyData } from "../modules/numerology/index";
 import { buildSynthesis, synthesisText } from "./esotericSynthesis";
 import type { ContentMap } from "./content";
+import { activationLinesText, sphereLineNote } from "./geneKeysLines";
 import { contentHeading, GROUP_LABELS, MISSING_LABELS, MODULE_LABELS, MODULE_ORDER, settingRows, SUMMARY_ITEMS } from "./labels";
 
 const SITE_LINE = "出生プロフィール https://morikawatakashi.com/profile-lab/";
@@ -38,7 +40,9 @@ const BRIEF_SKIP_GROUPS = new Set(["aspects", "bodies", "rays"]);
 
 function itemLine(item: ResultItem, content: ContentMap, moduleId = ""): string {
   const summary = itemSummary(moduleId, item, content);
-  return `${item.label}: ${item.display}${summary ? `(${summary})` : ""}`;
+  // 遺伝子易経は、同じラインでもスフィアによって読み方が変わるため、そのスフィアでのラインの名前を添える
+  const line = moduleId === "gene_keys" ? sphereLineNote(item, content) : "";
+  return `${item.label}: ${item.display}${summary ? `(${summary})` : ""}${line ? ` ${line}` : ""}`;
 }
 
 export interface TextOptions {
@@ -84,6 +88,7 @@ export function moduleText(m: ModuleResult, content: ContentMap, options: TextOp
     if (label) lines.push(`[${label}]`);
     for (const i of items) lines.push(itemLine(i, content, m.moduleId));
   }
+  if (m.moduleId === "gene_keys" && m.data) lines.push(...activationLinesText(m.data as GeneKeysData, content, options.brief));
   if (options.brief) return lines.join("\n");
   if (m.moduleId === "numerology" && m.data) {
     const n = m.data as NumerologyData;

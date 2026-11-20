@@ -5,6 +5,7 @@ import type { ModuleResult } from "../../core/types";
 import type { GeneKeysData } from "../../modules/gene_keys/index";
 import type { ContentMap } from "../content";
 import { ExtLink } from "../ExtLink";
+import { lineName } from "../geneKeysLines";
 import { MiniMarkdown } from "../MiniMarkdown";
 
 const LINES = [1, 2, 3, 4, 5, 6] as const;
@@ -17,9 +18,6 @@ const PATHS: readonly { id: string; label: string; spheres: readonly (readonly [
 
 /** 自分の配置の表で使う短い呼び名。別の道の視点で読むスフィアだけ、元のスフィアを添える */
 const SHORT: Readonly<Record<string, string>> = { purpose_venus: "目的(人間関係)", brand: "ブランド(ライフワーク)" };
-
-/** 「ライフワーク 第3ライン: 変革者」のような見出しから、ラインの名前だけを取り出す */
-const lineName = (title: string | undefined): string | undefined => title?.split(": ").slice(1).join(": ") || undefined;
 
 export function SphereLines({ module: m, content }: { module: ModuleResult; content: ContentMap }) {
   const d = m.data as GeneKeysData;

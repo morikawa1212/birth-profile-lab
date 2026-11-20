@@ -4,18 +4,10 @@
 import type { ModuleResult } from "../../core/types";
 import type { GeneKeysData } from "../../modules/gene_keys/index";
 import type { ContentMap } from "../content";
+import { activationLines, LINE_PAIRS } from "../geneKeysLines";
 import { MiniMarkdown } from "../MiniMarkdown";
 
 const LINES = [1, 2, 3, 4, 5, 6] as const;
-/** 太陽の88度の差から生じる12種類。前が意識的な性質、後ろが無意識的な性質 */
-export const LINE_PAIRS = ["1/3", "1/4", "2/4", "2/5", "3/5", "3/6", "4/6", "4/1", "5/1", "5/2", "6/2", "6/3"] as const;
-
-/** 活性化の道のラインの組み合わせ。太陽と地球は正反対にあるため、ライフワークと進化、輝きと目的はそれぞれ同じラインになる */
-export function activationLines(d: GeneKeysData): { conscious: number; unconscious: number; pair: string } | null {
-  const conscious = d.spheres.lifes_work?.line, unconscious = d.spheres.radiance?.line;
-  return conscious && unconscious ? { conscious, unconscious, pair: `${conscious}/${unconscious}` } : null;
-}
-
 export function ActivationLines({ module: m, content }: { module: ModuleResult; content: ContentMap }) {
   const d = m.data as GeneKeysData;
   const lines = activationLines(d);

@@ -174,3 +174,56 @@ describe("短いプロンプトと、プロンプト用の省略", () => {
     expect(buildSinglePrompt("western", "本文", true)).not.toContain("# 進め方");
   });
 });
+
+describe("遺伝子易経のラインをコピーとプロンプトに入れる", () => {
+  const rec = (key: string, title: string, body: string, extra = {}) => ({ key, locale: "ja", title, body, sources: [], rights: { status: "owner_provided" }, review: "approved", ...extra }) as ContentRecord;
+  // BASE はライフワーク 38.1、輝き 48.3、目的 21.3
+  const c: ContentMap = new Map([
+    key38,
+    rec("gk.sphere.lifes_work.line.1", "ライフワーク 第1ライン: 名前LW", "LWの本文"),
+    rec("gk.sphere.brand.line.1", "ブランド 第1ライン: 名前BR", "BRの本文"),
+    rec("gk.sphere.purpose.line.3", "目的 第3ライン: 名前PU", "PUの本文"),
+    rec("gk.sphere.purpose_venus.line.3", "目的(人間関係) 第3ライン: 闇PV／成熟PV", "PVの本文"),
+    rec("gk.profile.pair.1_3", "名前1／名前3", "テーマ13。"),
+    rec("gk.profile.line.1", "名前1", "成長1", { summary: "性質1" }),
+    rec("gk.profile.line.3", "名前3", "成長3", { summary: "性質3" }),
+  ].map((r) => [r.key, r]));
+  it("詳しいコピー: スフィアごとのラインの名前、もう一方の道での読み方、活性化の道の組み合わせを含む", async () => {
+    const birth = norm(BASE, BASE_UTC);
+    const r = await calculate(birth, engine);
+    const t = singleModuleText(r.gene_keys!, { birth, time: "12:00", placeLabel: "" }, c, { compact: true });
+    for (const x of [
+      "ライフワーク: 38.1(サンプルA → B → C) 第1ライン「名前LW」、パールの道ではブランド「名前BR」",
+      "目的: 21.3 第3ライン「名前PU」、ヴィーナスの道では人間関係から見た目的「闇PV／成熟PV」",
+      "[活性化の道のライン]", "組み合わせ: 1/3(名前1／名前3) テーマ13。",
+      "意識的な性質(ライフワーク・進化): 第1ライン 名前1(性質1。成長1)",
+      "無意識的・身体的な性質(輝き・目的): 第3ライン 名前3(性質3。成長3)",
+      "LWの本文", "BRの本文", "PVの本文",
+    ]) expect(t, x).toContain(x);
+    // 解説のないスフィアには、ラインの名前を足さない
+    expect(t).toMatch(/\n進化: 39\.1\n/);
+  });
+  it("短いコピー: ラインの名前と組み合わせの1行だけを含み、解説の本文は含まない", async () => {
+    const birth = norm(BASE, BASE_UTC);
+    const r = await calculate(birth, engine);
+    const t = allModulesText(r, { birth, time: "12:00", placeLabel: "" }, c, { compact: true, brief: true, summaryOnly: true });
+    expect(t).toContain("ライフワーク: 38.1(サンプルA → B → C) 第1ライン「名前LW」、パールの道ではブランド「名前BR」");
+    expect(t).toContain("組み合わせ: 1/3(名前1／名前3) テーマ13。");
+    expect(t).not.toContain("意識的な性質");
+    expect(t).not.toContain("LWの本文");
+  });
+  it("解説がなくても、組み合わせの数字は入る", async () => {
+    const birth = norm(BASE, BASE_UTC);
+    const r = await calculate(birth, engine);
+    const t = singleModuleText(r.gene_keys!, { birth, time: "12:00", placeLabel: "" }, new Map());
+    expect(t).toContain("組み合わせ: 1/3\n");
+    expect(t).toContain("意識的な性質(ライフワーク・進化): 第1ライン\n");
+    expect(t).not.toContain("undefined");
+  });
+  it("プロンプト: ラインの読み方と、組み合わせと「鍵.ライン」の違いを指示する", () => {
+    for (const id of PROMPT_ORDER) expect(promptHead(id, { year: 2026, age: 40 }), id).toContain("「3/5」のような活性化の道のラインの組み合わせは、「35.3」のような「鍵.ライン」の表記とは別のものです。");
+    expect(promptHead("soul", { year: 2026, age: 40 })).toContain("鍵とライン、活性化の道のラインの組み合わせから");
+    expect(CONTEMPLATION_HEAD).toContain("そのスフィアでのラインの名前と意味も短く紹介してください。");
+    expect(CONTEMPLATION_HEAD).toContain("ラインはスフィアによって意味が変わります。");
+  });
+});
