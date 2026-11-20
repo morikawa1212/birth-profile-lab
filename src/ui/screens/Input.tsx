@@ -102,7 +102,7 @@ export function InputScreen({ initial, busy, people, onSubmit, onPick, onDelete 
         <legend>入力情報の保存</legend>
         <label class="check"><input type="checkbox" checked={save} onChange={(e) => setSave(e.currentTarget.checked)} />入力情報をこの端末に保存する</label>
         {save && <div><label for="save-name">保存する名前</label><input id="save-name" maxLength={40} autoComplete="off" placeholder="自分" value={s.name} onInput={(e) => set({ name: e.currentTarget.value })} /></div>}
-        <p class="note">名前を付けて保存すると、次回からは「保存した人」から選ぶだけで結果を開けます。複数の人を保存でき、同じ名前で保存すると上書きします。保存先はこの端末の中だけです。共用の端末では使わないでください。ほかの人の情報を保存するときは、ご本人の了承を得てください。</p>
+        <p class="note">名前を付けて保存すると、次回からは「保存した人」から選ぶだけで結果を開けます。複数の人を保存でき、同じ名前で保存すると上書きします。保存先はこの端末の中だけです。共用の端末では使わないでください。</p>
       </fieldset>
       {message && <p class="alert" role="alert">{message}</p>}
       <div class="actions"><button class="btn primary" disabled={busy}>確認へ進む</button></div>
