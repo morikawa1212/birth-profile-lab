@@ -7,7 +7,8 @@ import type { BirthDraft } from "../time/resolve";
 const OLD_KEY = "birth-profile-draft";
 const PEOPLE_KEY = "birth-profile-people";
 const SESSION_KEY = "birth-profile-session";
-const MAX_PEOPLE = 200;
+/** この端末に保存できる人数 */
+export const MAX_PEOPLE = 200;
 
 export interface SavedPerson { id: string; name: string; draft: BirthDraft; placeLabel: string }
 export interface SessionState { draft: BirthDraft; placeLabel: string; name: string }
@@ -45,12 +46,14 @@ export function readPeople(): SavedPerson[] {
   }
 }
 
-/** 名前を付けて保存する。同じ名前があれば上書きする。保存できなければ null */
-export function savePerson(name: string, draft: BirthDraft, placeLabel: string): SavedPerson[] | null {
+/** 名前を付けて保存する。同じ名前があれば上書きする。上限に達していれば "full"、保存できなければ null */
+export function savePerson(name: string, draft: BirthDraft, placeLabel: string): SavedPerson[] | "full" | null {
   const people = readPeople();
   const at = people.findIndex((p) => p.name === name);
+  // 上限を超えるときは、古い人を黙って消さずに、保存できないことを伝える
+  if (at < 0 && people.length >= MAX_PEOPLE) return "full";
   const person: SavedPerson = { id: at >= 0 ? people[at]!.id : newId(), name, draft, placeLabel };
-  const next = at >= 0 ? people.map((p, i) => (i === at ? person : p)) : [...people, person].slice(-MAX_PEOPLE);
+  const next = at >= 0 ? people.map((p, i) => (i === at ? person : p)) : [...people, person];
   return writePeople(next) ? next : null;
 }
 

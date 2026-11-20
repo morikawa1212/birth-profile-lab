@@ -4,7 +4,6 @@
 import type { ModuleResult } from "../../core/types";
 import type { GeneKeysData } from "../../modules/gene_keys/index";
 import type { ContentMap } from "../content";
-import { ExtLink } from "../ExtLink";
 import { GK_PATHS as PATHS, lineName, SPHERE_SHORT as SHORT } from "../geneKeysLines";
 import { MiniMarkdown } from "../MiniMarkdown";
 
@@ -59,12 +58,6 @@ export function SphereLines({ module: m, content }: { module: ModuleResult; cont
             ))}
           </section>
         ))}
-        {guide?.sources.length ? (
-          <>
-            <h3>原典・書籍で読む</h3>
-            <ul>{guide.sources.map((x, i) => <li key={i}>{x.url ? <ExtLink href={x.url}>{x.title}</ExtLink> : x.title}{x.author ? ` ${x.author}` : ""}{x.page ? ` ${x.page}` : ""}</li>)}</ul>
-          </>
-        ) : null}
       </details>
     </details>
   );

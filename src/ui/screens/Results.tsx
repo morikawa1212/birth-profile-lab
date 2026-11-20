@@ -17,6 +17,7 @@ import { DICTIONARY_SEARCH_URL, INQUIRY_URL, NOT_OFFICIAL, OFFICIAL_URL, SESSION
 import { ExtLink } from "../ExtLink";
 import { ActivationLines } from "../charts/ActivationLines";
 import { ReadingOrder } from "../charts/ReadingOrder";
+import { SourcesCard } from "../Sources";
 import { SphereLines } from "../charts/SphereLines";
 
 export function OfficialNote() {
@@ -216,6 +217,7 @@ function ModuleView({ module: m, content }: { module: ModuleResult; content: Con
           <ul class="items">{aspects.map((i) => <ItemRow key={i.id} moduleId={m.moduleId} item={i} content={content} />)}</ul>
         </details>
       )}
+      {m.status !== "unavailable" && <SourcesCard moduleId={m.moduleId} content={content} />}
       {m.status !== "unavailable" && (
         <details class="card">
           <summary>採用している計算方法</summary>

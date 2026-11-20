@@ -279,3 +279,9 @@ a.dictionary-link { text-decoration: none; min-height: 44px; padding: 8px 18px; 
 .person-ask { display: inline-flex; gap: 12px; }
 .person-name { margin: -6px 0 12px; color: var(--sub); }
 .person-name strong { color: var(--text); }
+
+/* スフィアの解説ページの観照ボタン、原典・書籍のまとめ */
+.contemplate { margin: 12px 0 16px; }
+.contemplate .note { margin-top: 6px; }
+.sources-card ul { margin: 6px 0 0; padding-left: 1.2em; }
+.sources-card li { margin: 4px 0; }

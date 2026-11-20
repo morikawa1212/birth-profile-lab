@@ -4,7 +4,10 @@ import type { ContentMap, ContentRecord } from "../content";
 import { contentHeading, MODULE_LABELS } from "../labels";
 import { DICTIONARY_URL, INQUIRY_URL, SESSION_URL } from "../site";
 import { OfficialNote, SettingsTable } from "./Results";
+import { CopyButton } from "../CopyButton";
+import { itemText } from "../copyText";
 import { ExtLink } from "../ExtLink";
+import { buildSphereContemplationPrompt } from "../prompts";
 
 // スフィア別のラインは解説がある場合だけ表示する
 const OPTIONAL_KEY = /^gk\.sphere\.[a-z_]+\.line\.\d$/;
@@ -35,6 +38,12 @@ export function DetailScreen({ result, moduleId, itemId, content }: { result: Ca
       <p class="result-value">{item.display}</p>
       {m.status === "provisional" && <p class="notice">おおよその時刻による仮計算です。</p>}
       {moduleId === "gene_keys" && <OfficialNote />}
+      {moduleId === "gene_keys" && (
+        <div class="contemplate">
+          <CopyButton label={`${item.label}について観照する`} doneMessage="プロンプトと解説をコピーしました。AIに貼り付けてください。" text={() => buildSphereContemplationPrompt(item.label, itemText(m.moduleId, item, content))} />
+          <p class="note">AIが質問をしながら、このスフィアの観照に寄り添うプロンプトをコピーします。生年月日などの出生情報は含みません。貼り付けた内容は、貼り付け先のサービスへ送られます。</p>
+        </div>
+      )}
       <div class="stack">
         {item.contentKeys.filter((key) => content.has(key) || !OPTIONAL_KEY.test(key)).map((key) => <ContentSection key={key} contentKey={key} record={content.get(key)} />)}
         <details class="card">
@@ -76,19 +85,9 @@ function ContentSection({ contentKey, record }: { contentKey: string; record: Co
           <ul>{record.questions.map((q, i) => <li key={i}>{q}</li>)}</ul>
         </>
       ) : null}
-      {record?.sources.length ? (
-        <>
-          <h3>原典・書籍で読む</h3>
-          <ul>{record.sources.map((s, i) => <li key={i}>{safeUrl(s.url) ? <ExtLink href={safeUrl(s.url)!}>{s.title}</ExtLink> : s.title}{s.author ? ` ${s.author}` : ""}{s.page ? ` ${s.page}` : ""}</li>)}</ul>
-        </>
-      ) : null}
       {keyNumber && <p><ExtLink href={DICTIONARY_URL(Number(keyNumber))}>第{keyNumber}の鍵を64卦辞典で読む</ExtLink></p>}
     </section>
   );
 }
 
 const paragraphs = (text: string) => text.split(/\n{2,}/).map((p, i) => <p key={i}>{p}</p>);
-
-function safeUrl(url: string | undefined): string | undefined {
-  return url && /^https:\/\//.test(url) ? url : undefined;
-}

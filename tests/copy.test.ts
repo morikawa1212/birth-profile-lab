@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 import { describe, expect, it } from "vitest";
 import { calculate } from "../src/engine/calculate";
-import { allModulesText, singleModuleText } from "../src/ui/copyText";
-import { ageOn, briefPromptHead, briefSinglePromptHead, buildContemplationPrompt, buildPrompt, buildSinglePrompt, CONTEMPLATION_HEAD, PROMPT_ORDER, promptHead, singlePromptHead } from "../src/ui/prompts";
+import { allModulesText, itemText, singleModuleText } from "../src/ui/copyText";
+import { ageOn, briefPromptHead, briefSinglePromptHead, buildContemplationPrompt, buildPrompt, buildSphereContemplationPrompt, buildSinglePrompt, CONTEMPLATION_HEAD, PROMPT_ORDER, promptHead, singlePromptHead } from "../src/ui/prompts";
 import type { ContentMap, ContentRecord } from "../src/ui/content";
 import { BASE, BASE_UTC, engine, norm } from "./helpers";
 
@@ -225,5 +225,22 @@ describe("遺伝子易経のラインをコピーとプロンプトに入れる"
     expect(promptHead("soul", { year: 2026, age: 40 })).toContain("鍵とライン、活性化の道のラインの組み合わせから");
     expect(CONTEMPLATION_HEAD).toContain("そのスフィアでのラインの名前と意味も短く紹介してください。");
     expect(CONTEMPLATION_HEAD).toContain("ラインはスフィアによって意味が変わります。");
+  });
+});
+
+describe("スフィアごとの観照のプロンプト", () => {
+  const rec = (key: string, title: string | undefined, body: string, extra = {}) => ({ key, locale: "ja", title, body, sources: [], rights: { status: "owner_provided" }, review: "approved", ...extra }) as ContentRecord;
+  it("そのスフィアの値と解説だけを渡し、出生情報やほかのスフィアは渡さない", async () => {
+    const birth = norm(BASE, BASE_UTC);
+    const r = await calculate(birth, engine);
+    const c: ContentMap = new Map([
+      rec("gk.sphere.lifes_work", undefined, "LWスフィアの本文"), sections,
+      rec("gk.sphere.lifes_work.line.1", "ライフワーク 第1ライン: 名前LW", "LWラインの本文"),
+      rec("gk.sphere.evolution", undefined, "進化の本文"),
+    ].map((x) => [x.key, x]));
+    const item = r.gene_keys!.items.find((i) => i.id === "lifes_work")!;
+    const t = buildSphereContemplationPrompt(item.label, itemText("gene_keys", item, c));
+    for (const x of ["今回は、私の「ライフワーク」について観照します。", "# 進め方", "一度に1つだけ質問し", "# 守ること", "- 答えや結論を与えず、私自身の気づきを優先してください。", "- 深い苦痛が語られたときは、心理の専門家や信頼できる人への相談を勧めてください。", "- 【観照する内容】に書かれた鍵とライン、解説に沿ってください。", "# 観照する内容\nライフワーク: 38.1(サンプルA → B → C) 第1ライン「名前LW」", "LWスフィアの本文", "本文は入れない", "ヒントの本文", "LWラインの本文"]) expect(t, x).toContain(x);
+    for (const x of ["【出生情報】", "2000-01-01", "東京", "進化の本文", "【遺伝子易経の内容】", "要約だけを載せています", "undefined"]) expect(t, x).not.toContain(x);
   });
 });

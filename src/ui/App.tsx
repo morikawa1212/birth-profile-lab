@@ -11,7 +11,7 @@ import { fromSaved, InputScreen, type InputState } from "./screens/Input";
 import { ResultsScreen } from "./screens/Results";
 import { BUILD_VERSION, HP_URL, SOURCE_URL } from "./site";
 import { ExtLink } from "./ExtLink";
-import { clearSession, readPeople, readSession, removePerson, savePerson, writeSession, type SavedPerson } from "./storage";
+import { clearSession, MAX_PEOPLE, readPeople, readSession, removePerson, savePerson, writeSession, type SavedPerson } from "./storage";
 
 export const todayLocal = (): string => {
   const d = new Date();
@@ -109,8 +109,10 @@ export function App() {
   const runCalculation = (d: BirthDraft) => guarded(async () => {
     const r = await call("calculate", d, todayLocal());
     // 保存は、確認した条件(UTC差の修正などを含む)で計算できたあとに行う
-    const saved = saveName ? savePerson(saveName, d, placeLabel) : null;
+    const outcome = saveName ? savePerson(saveName, d, placeLabel) : null;
+    const saved = Array.isArray(outcome) ? outcome : null;
     if (saved) setPeople(saved);
+    else if (outcome === "full") setError(`保存できるのは${MAX_PEOPLE}人までです。「保存した人」から不要な人を消すと、保存できます。結果は表示しています。`);
     else if (saveName) setError("この端末には保存できませんでした。結果は表示しています。");
     show(r, d, placeLabel, saved && saveName ? saveName : "");
     if (location.hash !== "#overview") location.hash = "overview";

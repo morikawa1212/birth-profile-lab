@@ -202,6 +202,7 @@ test("同じ名前で保存すると上書きし、人数が増えると名前�
   });
   await page.reload();
   await expect(page.locator(".people-list li")).toHaveCount(4);
+  await expect(page.locator(".people")).toContainText("この端末には200人まで保存できます(いま4人)。");
   await page.getByLabel("名前で探す").fill("あ");
   await expect(page.locator(".people-list .person")).toHaveText([/^あおい/, /^あかね/]);
   await page.getByLabel("名前で探す").fill("いない");
@@ -592,7 +593,6 @@ test("遺伝子易経のタブで、スフィアごとの自分のラインと6�
   await expect(card.locator(".line-list li.is-mine")).toHaveCount(14);
   await expect(card.locator(".sphere-block", { hasText: "ブランド(長い名前)" }).locator("li.is-mine")).toHaveText("1brandの1あなた");
   await expect(card).toContainText("道の説明。");
-  await expect(card.getByRole("link", { name: "本A" })).toHaveAttribute("target", "_blank");
   // スフィアの詳しい解説のページにも、もう一方の道での読み方が出る
   await card.locator("tbody").getByRole("link", { name: "ライフワーク", exact: true }).click();
   await expect(page.getByRole("heading", { name: "brand 第1ライン: brandの1" })).toBeVisible();
@@ -643,4 +643,70 @@ test("結果を見たあとに入力をやり直しても、もう一度確認�
   await page.getByLabel("緯度・経度で入力").check();
   await expect(page.getByLabel("タイムゾーン")).toContainText("Asia/Tokyo");
   await expect(page.getByRole("alert")).toHaveCount(0);
+});
+
+test("原典・書籍はタブの下の1か所にまとめ、解説のページには並べない", async ({ page }) => {
+  const rec = (key: string, title: string, sources: object[]) => ({ key, locale: "ja", title, body: `${title}の本文。`, sources, rights: { status: "owner_provided" }, review: "approved" });
+  const book = { title: "本A", author: "著者A", url: "https://example.com/a" };
+  await page.route("**/content/ja.json", (r) => r.fulfill({ json: { schemaVersion: 1, records: [
+    rec("gk.key.38", "第38の鍵", [{ ...book, page: "第38の鍵" }]), rec("gk.key.39", "第39の鍵", [{ ...book, page: "第39の鍵" }]),
+    rec("gk.sphere.lifes_work", "ライフワークとは", [{ title: "本B", page: "英語版" }]), rec("gk.sphere.evolution", "進化とは", [{ title: "本B", page: "英語版" }]),
+    rec("west.planet.sun", "太陽", []),
+  ] } }));
+  await toResults(page, SYNTHETIC);
+  await page.goto("./#gene_keys");
+  const card = page.locator(".sources-card");
+  await expect(card.getByRole("heading", { name: "原典・書籍" })).toBeVisible();
+  // 同じ本は1回だけ。ページの表記は、どの解説でも同じときだけ残す
+  await expect(card.locator("li")).toHaveText([/^本A\(新しいタブで開きます\) 著者A$/, "本B 英語版"]);
+  await expect(card.getByRole("link", { name: "本A" })).toHaveAttribute("target", "_blank");
+  await page.locator(".items").getByRole("link", { name: /^ライフワーク 38\.1/ }).click();
+  await expect(page.getByRole("heading", { level: 1, name: "ライフワーク" })).toBeVisible();
+  await expect(page.getByText("原典・書籍")).toHaveCount(0);
+  await expect(page.getByRole("link", { name: "本A" })).toHaveCount(0);
+  // 本を挙げていない体系には、カードを出さない
+  await page.goto("./#western");
+  await expect(page.getByRole("heading", { level: 1, name: "西洋占星術" })).toBeVisible();
+  await expect(page.locator(".sources-card")).toHaveCount(0);
+});
+
+test("スフィアの解説のページから、そのスフィアを観照するプロンプトをコピーできる", async ({ page, context, browserName }) => {
+  test.skip(browserName !== "chromium", "クリップボードの読み取りは Chromium で確かめる");
+  await context.grantPermissions(["clipboard-read", "clipboard-write"]);
+  await page.route("**/content/ja.json", (r) => r.fulfill({ json: { schemaVersion: 1, records: lineRecords() } }));
+  await toResults(page, SYNTHETIC);
+  await page.goto("./#gene_keys/purpose");
+  await page.getByRole("button", { name: "目的について観照する" }).click();
+  await expect(page.getByText("プロンプトと解説をコピーしました。AIに貼り付けてください。")).toBeVisible();
+  const t: string = await page.evaluate(() => navigator.clipboard.readText());
+  expect(t).toContain("今回は、私の「目的」について観照します。");
+  expect(t).toContain("# 観照する内容\n目的: 21.3 第3ライン「purposeの3」、ヴィーナスの道では人間関係から見た目的「purpose_venusの3」");
+  expect(t).toContain("purpose_venusの3の本文。");
+  expect(t).not.toContain("2000-01-01");
+  expect(t).not.toContain("lifes_work");
+  // ほかの体系の解説のページには、このボタンを出さない
+  await page.goto("./#numerology/life_path");
+  await expect(page.getByRole("heading", { level: 1, name: "ライフパス" })).toBeVisible();
+  await expect(page.getByRole("button", { name: /について観照する/ })).toHaveCount(0);
+});
+
+test("保存できる人数の上限に達したら、古い人を消さずに、保存できないことを伝える", async ({ page }) => {
+  await page.goto("./");
+  await page.evaluate(() => {
+    const draft = { date: "2000-01-01", timeAccuracy: "unknown" };
+    localStorage.setItem("birth-profile-people", JSON.stringify(Array.from({ length: 200 }, (_, i) => ({ id: `p${i}`, name: `人${i + 1}`, draft, placeLabel: "" }))));
+  });
+  await page.reload();
+  await expect(page.locator(".people")).toContainText("この端末には200人まで保存できます(いま200人)。");
+  await fillBirth(page, { y: "1999", m: "12", d: "31", accuracy: "不明" });
+  await page.getByLabel("入力情報をこの端末に保存する").check();
+  await page.getByLabel("保存する名前").fill("201人目");
+  await page.getByRole("button", { name: "確認へ進む" }).click();
+  await page.getByRole("button", { name: "この条件で計算する" }).click();
+  await expect(page.getByRole("heading", { level: 1, name: "計算結果の概要" })).toBeVisible();
+  await expect(page.getByRole("alert")).toContainText("保存できるのは200人までです。");
+  const names = await page.evaluate(() => (JSON.parse(localStorage.getItem("birth-profile-people")!) as { name: string }[]).map((p) => p.name));
+  expect(names).toHaveLength(200);
+  expect(names[0]).toBe("人1");
+  expect(names).not.toContain("201人目");
 });

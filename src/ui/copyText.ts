@@ -58,6 +58,12 @@ export interface TextOptions {
 function explanationText(m: ModuleResult, content: ContentMap, options: TextOptions): string[] {
   // プロンプト用では、鍵の解説全文と秘教占星術の解説ページ(長い本文)を省く。秘教占星術は総合的な読み解きを残す
   const keys = [...new Set(m.items.flatMap((i) => i.contentKeys))].filter((k) => !(options.compact && (k.startsWith("gk.key.") || k.startsWith("eso."))));
+  const blocks = explanationBlocks(keys, content);
+  return blocks.length ? ["", "〈解説〉", blocks.join("\n\n")] : [];
+}
+
+/** 解説を「◇ 見出し」ごとの文章にまとめる */
+function explanationBlocks(keys: readonly string[], content: ContentMap): string[] {
   const blocks: string[] = [];
   for (const key of keys) {
     const r = content.get(key);
@@ -67,7 +73,7 @@ function explanationText(m: ModuleResult, content: ContentMap, options: TextOpti
     for (const x of r.sections ?? []) parts.push(`${x.heading}\n${x.body}`);
     blocks.push(parts.join("\n"));
   }
-  return blocks.length ? ["", "〈解説〉", blocks.join("\n\n")] : [];
+  return blocks;
 }
 
 export function moduleText(m: ModuleResult, content: ContentMap, options: TextOptions = {}): string {
@@ -108,4 +114,10 @@ export function singleModuleText(m: ModuleResult, summary: BirthSummary, content
 
 export function allModulesText(modules: Readonly<Record<string, ModuleResult>>, summary: BirthSummary, content: ContentMap, options: TextOptions = {}): string {
   return [birthText(summary), ...MODULE_ORDER.map((id) => moduleText(modules[id]!, content, options)), SITE_LINE].join("\n\n");
+}
+
+/** 1つの項目だけの値と解説(出生情報は含めない)。その項目について AI と観照するときに使う */
+export function itemText(moduleId: string, item: ResultItem, content: ContentMap): string {
+  const blocks = explanationBlocks([...new Set(item.contentKeys)], content);
+  return [itemLine(item, content, moduleId), ...(blocks.length ? ["", "〈解説〉", blocks.join("\n\n")] : [])].join("\n");
 }

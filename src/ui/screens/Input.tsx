@@ -5,7 +5,7 @@ import { japanExtraIndex, japanIndex, worldIndex } from "../../places/loader";
 import { searchPlaces, type PlaceCandidate } from "../../places/search";
 import type { BirthDraft } from "../../time/resolve";
 import { call, UserError } from "../client";
-import type { SavedPerson } from "../storage";
+import { MAX_PEOPLE, type SavedPerson } from "../storage";
 
 type PlaceMode = "japan" | "world" | "manual" | "unknown";
 export interface InputState {
@@ -102,7 +102,7 @@ export function InputScreen({ initial, busy, people, onSubmit, onPick, onDelete 
         <legend>入力情報の保存</legend>
         <label class="check"><input type="checkbox" checked={save} onChange={(e) => setSave(e.currentTarget.checked)} />入力情報をこの端末に保存する</label>
         {save && <div><label for="save-name">保存する名前</label><input id="save-name" maxLength={40} autoComplete="off" placeholder="自分" value={s.name} onInput={(e) => set({ name: e.currentTarget.value })} /></div>}
-        <p class="note">名前を付けて保存すると、次回からは「保存した人」から選ぶだけで結果を開けます。複数の人を保存でき、同じ名前で保存すると上書きします。保存先はこの端末の中だけです。共用の端末では使わないでください。</p>
+        <p class="note">名前を付けて保存すると、次回からは「保存した人」から選ぶだけで結果を開けます。{MAX_PEOPLE}人まで保存でき、同じ名前で保存すると上書きします。保存先はこの端末の中だけです。共用の端末では使わないでください。</p>
       </fieldset>
       {message && <p class="alert" role="alert">{message}</p>}
       <div class="actions"><button class="btn primary" disabled={busy}>確認へ進む</button></div>
@@ -119,7 +119,7 @@ function PeopleList({ people, busy, onPick, onDelete }: { people: readonly Saved
   return (
     <section class="people" aria-labelledby="people-title">
       <h2 id="people-title">保存した人</h2>
-      <p class="note">名前を押すと、その人の結果を開きます。</p>
+      <p class="note">名前を押すと、その人の結果を開きます。この端末には{MAX_PEOPLE}人まで保存できます(いま{people.length}人)。</p>
       {people.length > 3 && <div><label for="people-search">名前で探す</label><input id="people-search" type="search" autoComplete="off" value={q} onInput={(e) => setQ(e.currentTarget.value)} /></div>}
       <ul class="people-list">
         {shown.map((p) => (
