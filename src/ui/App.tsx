@@ -8,6 +8,7 @@ import { AboutScreen } from "./screens/About";
 import { ConfirmScreen } from "./screens/Confirm";
 import { DetailScreen } from "./screens/Detail";
 import { fromSaved, InputScreen, type InputState } from "./screens/Input";
+import { InstallScreen } from "./screens/Install";
 import { ResultsScreen } from "./screens/Results";
 import { BUILD_VERSION, HP_URL, SOURCE_URL } from "./site";
 import { ExtLink } from "./ExtLink";
@@ -49,7 +50,7 @@ export function App() {
   useEffect(() => void loadContent().then(setContent), []);
 
   const [route, itemId] = hash.split("/");
-  const view = route === "about" ? "about" : result ? (itemId ? "detail" : "results") : restoring ? "restoring" : stage;
+  const view = route === "about" ? "about" : route === "install" ? "install" : result ? (itemId ? "detail" : "results") : restoring ? "restoring" : stage;
   const viewKey = `${view}:${hash}`;
   useEffect(() => {
     // 画面が切り替わったら見出しへ移動し、読み上げと位置を揃える
@@ -151,6 +152,7 @@ export function App() {
         {view === "results" && result && <ResultsScreen result={result} tab={route || "overview"} {...(draft?.time ? { time: draft.time } : {})} placeLabel={placeLabel} personName={personName} content={content} onRestart={restart} />}
         {view === "detail" && result && <DetailScreen result={result} moduleId={route!} itemId={itemId!} content={content} />}
         {view === "about" && <AboutScreen hasResult={!!result} result={result} content={content} />}
+        {view === "install" && <InstallScreen hasResult={!!result} />}
       </main>
       <footer class="site-footer">
         <section class="support-box" aria-labelledby="site-support">
@@ -165,6 +167,7 @@ export function App() {
         <p>入力した生年月日・時刻・出生地は、この端末の中だけで扱います。サーバーへ送信せず、サーバーに記録もしません。</p>
         <nav aria-label="サイトの情報">
           <a href="#about">このサイトについて</a>
+          <a href="#install">ホーム画面に追加</a>
           {SOURCE_URL ? <ExtLink href={SOURCE_URL}>ソースコード(AGPL)</ExtLink> : <span>ソースコード(公開準備中)</span>}
           <ExtLink href={HP_URL}>森川尭史のHP</ExtLink>
         </nav>

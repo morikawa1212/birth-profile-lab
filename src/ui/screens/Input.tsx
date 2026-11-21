@@ -6,6 +6,7 @@ import { searchPlaces, type PlaceCandidate } from "../../places/search";
 import type { BirthDraft } from "../../time/resolve";
 import { call, UserError } from "../client";
 import { MAX_PEOPLE, type SavedPerson } from "../storage";
+import { isStandalone } from "./Install";
 
 type PlaceMode = "japan" | "world" | "manual" | "unknown";
 export interface InputState {
@@ -76,6 +77,7 @@ export function InputScreen({ initial, busy, people, onSubmit, onPick, onDelete 
     <form onSubmit={submit} noValidate autoComplete="off">
       <h1 tabIndex={-1}>出生情報を入力する</h1>
       <p class="lead">西洋占星術、インド占星術、秘教占星術、遺伝子易経、数秘術の計算結果を、一度の入力で確認できます。</p>
+      {!isStandalone() && <p class="note install-hint"><a href="#install">ホーム画面に追加する方法</a>(アイコンからすぐに開けるようになります)</p>}
       {people.length > 0 && <PeopleList people={people} busy={busy} onPick={onPick} onDelete={onDelete} />}
       {people.length > 0 && (s !== EMPTY) && <div class="actions"><button type="button" class="btn secondary" onClick={() => { setS(EMPTY); setSave(false); setMessage(""); }}>別の人を新しく入力する(入力欄を空にする)</button></div>}
       <fieldset>

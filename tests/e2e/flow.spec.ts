@@ -710,3 +710,39 @@ test("保存できる人数の上限に達したら、古い人を消さずに�
   expect(names[0]).toBe("人1");
   expect(names).not.toContain("201人目");
 });
+
+test("ホーム画面に追加: 入力画面と下の案内から方法の画面へ行け、アイコンとアプリの設定を読み込める", async ({ page, browserName }) => {
+  const problems: string[] = [];
+  page.on("console", (m) => { if (m.type() === "error" && /manifest|Content Security/i.test(m.text())) problems.push(m.text()); });
+  await page.goto("./");
+  await page.getByRole("link", { name: "ホーム画面に追加する方法" }).click();
+  await expect(page.getByRole("heading", { level: 1, name: "ホーム画面に追加する" })).toBeVisible();
+  for (const h of ["iPhone・iPad(Safari)", "Android(Chrome)", "パソコン(Chrome・Edge)", "大切なこと"]) await expect(page.getByRole("heading", { level: 2, name: h })).toBeVisible();
+  await expect(page.locator(".install-steps .mine-tag")).toHaveCount(1);
+  await expect(page.getByText("読み込んでいます。")).toHaveCount(0);
+  await expect(page.getByText("Safari で保存した人は、ホーム画面から開いたときには出てきません。")).toBeVisible();
+  await page.getByRole("link", { name: "入力へ戻る" }).click();
+  await expect(page.getByRole("heading", { level: 1, name: "出生情報を入力する" })).toBeVisible();
+  await page.getByRole("navigation", { name: "サイトの情報" }).getByRole("link", { name: "ホーム画面に追加" }).click();
+  await expect(page.getByRole("heading", { level: 1, name: "ホーム画面に追加する" })).toBeVisible();
+
+  const manifestHref = await page.locator('link[rel="manifest"]').getAttribute("href");
+  const info = await page.evaluate(async (href) => {
+    const url = new URL(href!, location.href);
+    const res = await fetch(url);
+    const m = await res.json();
+    const icons = await Promise.all(m.icons.map(async (i: { src: string }) => (await fetch(new URL(i.src, url))).status));
+    const apple = (await fetch(new URL(document.querySelector<HTMLLinkElement>('link[rel="apple-touch-icon"]')!.href))).status;
+    return { type: res.headers.get("content-type"), name: m.name, start: new URL(m.start_url, url).pathname, display: m.display, icons, apple };
+  }, manifestHref);
+  expect(info).toMatchObject({ name: "出生プロフィール", display: "standalone", icons: [200, 200, 200], apple: 200 });
+  expect(info.type).toContain("manifest+json");
+  expect(info.start).toMatch(/\/profile-lab\/app\/$/);
+  if (browserName === "chromium") {
+    const cdp = await page.context().newCDPSession(page);
+    const r = await cdp.send("Page.getAppManifest") as { errors: unknown[]; url: string };
+    expect(r.url).toContain("manifest.webmanifest");
+    expect(r.errors).toEqual([]);
+  }
+  expect(problems).toEqual([]);
+});

@@ -9,7 +9,7 @@ const headers = Object.fromEntries(fs.readFileSync(dist + "_headers", "utf8").sp
   const i = l.indexOf(":");
   return [l.slice(0, i).trim(), l.slice(i + 1).trim()];
 }));
-const types = { ".html": "text/html; charset=utf-8", ".js": "text/javascript", ".css": "text/css", ".wasm": "application/wasm", ".json": "application/json", ".svg": "image/svg+xml", ".txt": "text/plain; charset=utf-8" };
+const types = { ".html": "text/html; charset=utf-8", ".js": "text/javascript", ".css": "text/css", ".wasm": "application/wasm", ".json": "application/json", ".svg": "image/svg+xml", ".txt": "text/plain; charset=utf-8", ".png": "image/png", ".webmanifest": "application/manifest+json" };
 http.createServer((q, s) => {
   const u = new URL(q.url, "http://x");
   if (!u.pathname.startsWith(BASE)) { s.writeHead(404); return s.end(); }

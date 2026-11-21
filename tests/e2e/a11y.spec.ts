@@ -20,6 +20,7 @@ test("概要と各体系", async ({ page }) => {
   await check(page);
 });
 test("このサイトについて", async ({ page }) => { await page.goto("./#about"); await check(page); });
+test("ホーム画面に追加", async ({ page }) => { await page.goto("./#install"); await check(page); });
 test("遺伝子易経のラインの解説を開いた状態", async ({ page }) => {
   await page.route("**/content/ja.json", (r) => r.fulfill({ json: { schemaVersion: 1, records: lineRecords() } }));
   await toResults(page, SYNTHETIC);

@@ -285,3 +285,8 @@ a.dictionary-link { text-decoration: none; min-height: 44px; padding: 8px 18px; 
 .contemplate .note { margin-top: 6px; }
 .sources-card ul { margin: 6px 0 0; padding-left: 1.2em; }
 .sources-card li { margin: 4px 0; }
+/* ホーム画面に追加 */
+.install-hint { margin-top: -4px; }
+.install-steps h2 { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 0; }
+.install-steps ol { margin: 0; padding-left: 1.6em; }
+.install-steps li + li { margin-top: 6px; }
