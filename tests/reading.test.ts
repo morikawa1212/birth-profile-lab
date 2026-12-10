@@ -13,7 +13,7 @@ import { LEVELS, sentences } from "../src/ui/readingLevel";
 import { synthesisText } from "../src/ui/synthesisParts";
 import { resolveBirth } from "../src/time/resolve";
 import type { TzData } from "../src/time/tz";
-import { engine, TODAY } from "./helpers";
+import { engine, norm, TODAY } from "./helpers";
 
 const TZ: TzData = JSON.parse(fs.readFileSync(new URL("../public/data/tzdata.json", import.meta.url), "utf8"));
 type Results = Readonly<Record<string, ModuleResult>>;
@@ -53,7 +53,8 @@ for (let i = 0; i < 150; i++) {
   all.push([`${t.slice(0, 10)} ${t.slice(11, 16)}`, await calc(t.slice(0, 10), t.slice(11, 16))]);
 }
 const noPlace = await calc("2001-04-30", "12:00", false);
-const noTime = await calc("2001-04-30", undefined, false);
+// 画面からは時刻不明でも0時0分で計算する。ここは、時刻がまったく渡らないときも壊れないことの確認
+const noTime: Results = await calculate(norm({ date: "2001-04-30", timeAccuracy: "unknown" }), engine, ["western", "vedic", "esoteric", "gene_keys", "numerology"]);
 
 const check = (t: string, name: string) => {
   for (const x of ["undefined", "null", "NaN", "「」", "。。", "、、", "、。", "かもしれ", "考えられます", "必ず", "力力", "ことこと"]) expect(t, name).not.toContain(x);

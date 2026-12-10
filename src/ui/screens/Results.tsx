@@ -44,6 +44,7 @@ export function ResultsScreen({ result, tab, time, placeLabel, personName = "", 
       <h1 tabIndex={-1}>{active === "overview" ? "計算結果の概要" : MODULE_LABELS[active]}</h1>
       {personName && <p class="person-name">表示中: <strong>{personName}</strong></p>}
       <nav class="tabs" aria-label="体系の切り替え">
+        <a class="to-glance" href="#glance">ひと目で見る</a>
         {tabs.map(([id, label]) => <a key={id} href={`#${id}`} aria-current={active === id ? "page" : undefined}>{label}</a>)}
       </nav>
       {result.birth.notes.map((n) => <p key={n} class="notice">{n}</p>)}

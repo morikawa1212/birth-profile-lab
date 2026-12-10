@@ -59,13 +59,13 @@ export function InputScreen({ initial, busy, people, onSubmit, onPick, onDelete 
       draft.time = s.time;
     }
     if (s.mode === "unknown") {
-      if (needsTime) draft.timezone = s.zone;
+      draft.timezone = s.zone;
       label = "出生地なし";
     } else if (s.place) {
       draft.place = { lat: s.place.lat, lon: s.place.lon };
       draft.timezone = s.place.timezone;
       label = s.place.label;
-    } else if (needsTime) {
+    } else {
       return setMessage("出生地を候補から選んでください。わからない場合は「わからない」を選んでください。");
     }
     const name = s.name.trim();
@@ -97,9 +97,9 @@ export function InputScreen({ initial, busy, people, onSubmit, onPick, onDelete 
         </div>
         {needsTime ? (
           <div><label for="time">時刻</label><input id="time" type="time" value={s.time} onInput={(e) => set({ time: e.currentTarget.value })} /></div>
-        ) : <p class="note">時刻が不明の場合、計算できるのは数秘術のみです。正午などを仮に入れることはしません。</p>}
+        ) : <p class="note">時刻が不明の場合は、0時0分として計算します。</p>}
       </fieldset>
-      {needsTime && <PlacePicker state={s} set={set} />}
+      <PlacePicker state={s} set={set} />
       <fieldset>
         <legend>入力情報の保存</legend>
         <label class="check"><input type="checkbox" checked={save} onChange={(e) => setSave(e.currentTarget.checked)} />入力情報をこの端末に保存する</label>

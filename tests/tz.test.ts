@@ -86,10 +86,30 @@ describe("UTC差の確認と修正", () => {
 });
 
 describe("その他", () => {
-  it("時刻不明は確認事項なし、計算は時刻なし", () => {
-    const draft = { date: "2000-01-01", timeAccuracy: "unknown" as const };
-    expect(confirmBirth(draft, tz).status).toBe("no_time");
-    expect(resolveBirth(draft, tz, opts).jdUt).toBeNull();
+  it("時刻不明は0時0分として計算し、止まらない", () => {
+    const draft = { date: "2000-01-01", timeAccuracy: "unknown" as const, timezone: "Asia/Tokyo" };
+    expect(confirmBirth(draft, tz)).toMatchObject({ status: "ok", time: { offset: "+09:00" }, review: false });
+    const n = resolveBirth(draft, tz, opts);
+    expect([n.isoDate, n.utc, n.timeAccuracy]).toEqual(["2000-01-01", [1999, 12, 31, 15, 0, 0], "unknown"]);
+    expect(n.notes).toEqual(["出生時刻が不明のため、0時0分として計算しています。"]);
+    // 出生地を聞いていなかった頃に保存した入力は、日本時間とする
+    const { timezone: _drop, ...old } = draft;
+    expect(resolveBirth(old, tz, opts)).toMatchObject({ utc: [1999, 12, 31, 15, 0, 0], timezone: "Asia/Tokyo" });
+    // 確かさを「正確」としたのに時刻がなければ、0時0分で埋めずに止める
+    expect(() => resolveBirth({ date: "2000-01-01", timeAccuracy: "exact", timezone: "Asia/Tokyo" }, tz, opts)).toThrow(InputError);
+  });
+  it("時刻不明: 夏時間で0時0分がない日や2回ある日も、選び直さずに計算できる", () => {
+    // 1950年の日本は5月7日の0時に1時へ進み、9月10日の1時に0時へ戻った
+    const spring = resolveBirth({ date: "1950-05-07", timeAccuracy: "unknown", timezone: "Asia/Tokyo" }, tz, opts);
+    expect(spring.utc).toEqual([1950, 5, 6, 15, 0, 0]);
+    expect(confirmBirth({ date: "1950-05-07", timeAccuracy: "unknown", timezone: "Asia/Tokyo" }, tz)).toMatchObject({ time: { offset: "+09:00" } });
+    // 日付変更線をまたいで1日がなくなった日も止まらない
+    expect(resolveBirth({ date: "2011-12-30", timeAccuracy: "unknown", timezone: "Pacific/Apia" }, tz, opts).utc).toEqual([2011, 12, 30, 10, 0, 0]);
+    const autumn = { date: "1950-09-10", timeAccuracy: "unknown" as const, timezone: "Asia/Tokyo" };
+    expect(confirmBirth(autumn, tz).status).toBe("ok");
+    expect(resolveBirth(autumn, tz, opts).utc).toEqual([1950, 9, 9, 14, 0, 0]);
+    // ブラジルも夏時間は0時に始まる
+    expect(resolveBirth({ date: "2017-10-15", timeAccuracy: "unknown", timezone: "America/Sao_Paulo" }, tz, opts).utc).toEqual([2017, 10, 15, 3, 0, 0]);
   });
   it("時差が日付をまたいでも現地の暦日を保つ", () => {
     const n = resolveBirth({ date: "2000-01-01", time: "00:10", timezone: "Asia/Tokyo" }, tz, opts);

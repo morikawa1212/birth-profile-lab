@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 import { expect, test } from "@playwright/test";
-import { fillBirth, lineRecords, SYNTHETIC, toConfirm, toResults } from "./helpers";
+import { fillBirth, lineRecords, SYNTHETIC, toConfirm, toResults, openOverview } from "./helpers";
 
 test("入力から結果まで、Python 基準と同じ値が表示される", async ({ page }) => {
   const errors: string[] = [];
@@ -10,7 +10,7 @@ test("入力から結果まで、Python 基準と同じ値が表示される", a
   await expect(page.getByText("UTC+09:00")).toBeVisible();
   await expect(page.getByText("2000-01-01 03:00:00 UTC")).toBeVisible();
   await page.getByRole("button", { name: "この条件で計算する" }).click();
-  await expect(page.getByRole("heading", { name: "計算結果の概要" })).toBeVisible();
+  await openOverview(page);
   await page.getByRole("link", { name: "遺伝子易経", exact: true }).first().click();
   const want: Record<string, string> = { ライフワーク: "38.1", 進化: "39.1", 輝き: "48.3", 目的: "21.3", 引き寄せ: "29.3", "知能指数（IQ）": "34.2", "心の知能指数（EQ）": "30.4", "魂の知能指数（SQ）": "29.5", コア: "26.6", 天職: "26.6", 文化: "27.1", パール: "42.5" };
   // ヴィーナスの道とパールの道は最初は閉じているので、開いてから確かめる
@@ -43,13 +43,37 @@ test("詳細は解説準備中でも動き、辞典と公式への案内があ�
   await expect(page.getByRole("heading", { level: 1, name: "計算結果の概要" })).toBeVisible();
 });
 
-test("時刻不明は数秘のみ計算し、正午で埋めない", async ({ page }) => {
+test("時刻不明は0時0分として、すべての体系を計算する", async ({ page }) => {
+  // 比べるもとになる、0時0分と入れた場合
+  await toResults(page, { ...SYNTHETIC, time: "00:00" });
+  const values = async () => (await page.locator(".items .item strong").allTextContents()).join("|");
+  const midnight = await values();
+  await page.getByRole("button", { name: "入力をやり直す" }).click();
+  await page.getByLabel("不明", { exact: true }).check();
+  await expect(page.getByText("時刻が不明の場合は、0時0分として計算します。")).toBeVisible();
+  await page.getByRole("button", { name: "確認へ進む" }).click();
+  await expect(page.getByText("不明(0時0分として計算)")).toBeVisible();
+  await expect(page.getByText("1999-12-31 15:00:00 UTC")).toBeVisible();
+  await page.getByRole("button", { name: "この条件で計算する" }).click();
+  await expect(page.getByText("出生時刻が不明のため、0時0分として計算しています。")).toBeVisible();
+  await openOverview(page);
+  expect(await values()).toBe(midnight);
+  await expect(page.getByText("この体系の計算には出生時刻が必要です。")).toHaveCount(0);
+  await page.getByRole("link", { name: /^太陽/ }).first().click();
+  await expect(page.getByText("出生時刻が不明のため、0時0分として計算しています。")).toBeVisible();
+});
+
+test("時刻も出生地も不明なら、0時0分で計算し、ASCとラグナは保留する", async ({ page }) => {
   await toConfirm(page, { y: "2000", m: "1", d: "1", accuracy: "不明" });
   await page.getByRole("button", { name: "この条件で計算する" }).click();
-  await expect(page.getByRole("heading", { name: "計算結果の概要" })).toBeVisible();
+  await expect(page.locator(".g-canvas")).toBeVisible();
+  await expect(page.locator(".g-ball")).toHaveCount(10);
+  await expect(page.locator(".g-places")).toHaveCount(0);
+  await expect(page.getByText("生まれた場所を入れると、顔と星がつきます。")).toBeVisible();
+  await openOverview(page);
   await expect(page.getByRole("link", { name: "ライフパス 4" })).toBeVisible();
-  await expect(page.getByText("この体系の計算には出生時刻が必要です。")).toHaveCount(4);
-  await expect(page.getByText("ライフワーク")).toHaveCount(0);
+  await page.getByRole("link", { name: "西洋占星術", exact: true }).first().click();
+  await expect(page.getByText("ハウス、ASC、MCは保留しています")).toBeVisible();
 });
 
 test("おおよその時刻は仮計算の1行を出す", async ({ page }) => {
@@ -67,7 +91,7 @@ test("日本の夏時間: 存在しない時刻と重複する時刻", async ({ 
   await page.getByRole("button", { name: /切り替え後/ }).click();
   await expect(page.getByText("1950-09-09 15:30:00 UTC")).toBeVisible();
   await page.getByRole("button", { name: "この条件で計算する" }).click();
-  await expect(page.getByRole("heading", { name: "計算結果の概要" })).toBeVisible();
+  await openOverview(page);
 });
 
 test("夏時間中の日本は UTC+10 と表示する", async ({ page }) => {
@@ -96,6 +120,7 @@ test("出生地不明はハウスとラグナを保留する", async ({ page }) 
   await page.getByLabel("わからない", { exact: true }).check();
   await page.getByRole("button", { name: "確認へ進む" }).click();
   await page.getByRole("button", { name: "この条件で計算する" }).click();
+  await openOverview(page);
   await page.getByRole("link", { name: "西洋占星術", exact: true }).first().click();
   await expect(page.getByText("ハウス、ASC、MCは保留しています")).toBeVisible();
 });
@@ -153,6 +178,7 @@ test("名前を付けたときだけ保存し、保存した人から結果を�
   // 保存は、計算できたあとに行う
   expect(await page.evaluate(() => localStorage.length)).toBe(0);
   await page.getByRole("button", { name: "この条件で計算する" }).click();
+  await openOverview(page);
   await expect(page.getByText("表示中: テスト太郎")).toBeVisible();
   expect(await page.evaluate(() => localStorage.length)).toBe(1);
 
@@ -167,13 +193,14 @@ test("名前を付けたときだけ保存し、保存した人から結果を�
   await page.getByLabel("保存する名前").fill("テスト花子");
   await page.getByRole("button", { name: "確認へ進む" }).click();
   await page.getByRole("button", { name: "この条件で計算する" }).click();
+  await openOverview(page);
   await expect(page.getByText("表示中: テスト花子")).toBeVisible();
 
   // 保存した人を選ぶと、確認の画面を通らずに結果を開く
   await page.getByRole("button", { name: "入力をやり直す" }).click();
   await expect(page.locator(".people-list li")).toHaveCount(2);
   await page.locator(".people-list .person", { hasText: "テスト太郎" }).click();
-  await expect(page.getByRole("heading", { level: 1, name: "計算結果の概要" })).toBeVisible();
+  await openOverview(page);
   await expect(page.getByText("表示中: テスト太郎")).toBeVisible();
   await expect(page.getByRole("link", { name: /^ライフパス 4/ })).toBeVisible();
   await expect(page.getByRole("link", { name: /^ライフワーク 38\.1/ })).toBeVisible();
@@ -215,6 +242,7 @@ test("同じ名前で保存すると上書きし、人数が増えると名前�
   await page.getByLabel("保存する名前").fill("みどり");
   await page.getByRole("button", { name: "確認へ進む" }).click();
   await page.getByRole("button", { name: "この条件で計算する" }).click();
+  await openOverview(page);
   await expect(page.getByText("表示中: みどり")).toBeVisible();
   const saved = await page.evaluate(() => JSON.parse(localStorage.getItem("birth-profile-people")!) as { name: string; draft: { date: string } }[]);
   expect(saved).toHaveLength(4);
@@ -230,8 +258,10 @@ test("同じ名前で保存すると上書きし、人数が増えると名前�
   await expect(page.locator(".people-list .person")).toHaveText([/^保存した入力/]);
   expect(await page.evaluate(() => [localStorage.getItem("birth-profile-draft"), localStorage.length])).toEqual([null, 1]);
   await page.locator(".people-list .person", { hasText: "保存した入力" }).click();
+  await openOverview(page);
   await expect(page.getByRole("link", { name: /^ライフパス 4/ })).toBeVisible();
-  await expect(page.getByText("この体系の計算には出生時刻が必要です。")).toHaveCount(4);
+  // 出生地を聞いていなかった頃の時刻不明の入力も、0時0分で計算する
+  await expect(page.getByText("この体系の計算には出生時刻が必要です。")).toHaveCount(0);
 });
 
 test("読み込み直しても見ていた画面に戻り、入力をやり直すと残らない", async ({ page }) => {
@@ -377,23 +407,6 @@ test("解説辞典へ11の番号を渡す", async ({ page }) => {
   }
 });
 
-test("時刻不明では解説辞典へのボタンを出さない", async ({ page }) => {
-  await toConfirm(page, { y: "2000", m: "1", d: "1", accuracy: "不明" });
-  await page.getByRole("button", { name: "この条件で計算する" }).click();
-  await expect(page.getByRole("heading", { level: 1, name: "計算結果の概要" })).toBeVisible();
-  await expect(page.getByRole("link", { name: /解説辞典で詳しく見る/ })).toHaveCount(0);
-});
-
-test("時刻不明の体系にはコピーボタンを出さない", async ({ page }) => {
-  await toConfirm(page, { y: "2000", m: "1", d: "1", accuracy: "不明" });
-  await page.getByRole("button", { name: "この条件で計算する" }).click();
-  await expect(page.getByRole("button", { name: "数秘術の分析結果をコピー" })).toBeVisible();
-  await expect(page.getByRole("button", { name: "西洋占星術の分析結果をコピー" })).toHaveCount(0);
-  await page.getByRole("link", { name: "西洋占星術", exact: true }).first().click();
-  await expect(page.getByRole("button", { name: /分析結果をコピー/ })).toHaveCount(0);
-  await expect(page.getByRole("heading", { name: /プロンプト生成/ })).toHaveCount(0);
-});
-
 test("このサイトについて: 運営者の文章を HTML として解釈せず表示する", async ({ page }) => {
   // 手元の配信物には解説データがないので、応答を差し替えて確かめる
   await page.route("**/content/ja.json", (r) => r.fulfill({ json: { schemaVersion: 1, records: [{ key: "site.about", locale: "ja", body: "## 見出しA\n\n本文の**強調**と<img src=x onerror=alert(1)>\n\n| 列1 | 列2 |\n|---|---|\n| **値1** | 値2 |", sources: [], rights: { status: "owner_original" }, review: "approved" }] } }));
@@ -477,7 +490,7 @@ test("秘教占星術: 出生地がなければASCを出さない", async ({ pag
   await page.getByRole("radio", { name: "わからない" }).check();
   await page.getByRole("button", { name: "確認へ進む" }).click();
   await page.getByRole("button", { name: "この条件で計算する" }).click();
-  await expect(page.getByRole("heading", { level: 1, name: "計算結果の概要" })).toBeVisible();
+  await openOverview(page);
   await page.getByRole("navigation", { name: "体系の切り替え" }).getByRole("link", { name: "秘教占星術", exact: true }).click();
   await expect(page.getByText("出生地がないため、ASCとハウスは表示していません。").first()).toBeVisible();
   await expect(page.locator(".items").getByRole("link", { name: /^ASC/ })).toHaveCount(0);
@@ -652,7 +665,7 @@ test("結果を見たあとに入力をやり直しても、もう一度確認�
   await page.getByRole("button", { name: "確認へ進む" }).click();
   await expect(page.getByRole("heading", { level: 1, name: "計算の条件を確認する" })).toBeVisible();
   await page.getByRole("button", { name: "この条件で計算する" }).click();
-  await expect(page.getByRole("heading", { level: 1, name: "計算結果の概要" })).toBeVisible();
+  await openOverview(page);
   await page.getByRole("button", { name: "入力をやり直す" }).click();
   await page.getByLabel("緯度・経度で入力").check();
   await expect(page.getByLabel("タイムゾーン")).toContainText("Asia/Tokyo");
@@ -717,7 +730,7 @@ test("保存できる人数の上限に達したら、古い人を消さずに�
   await page.getByLabel("保存する名前").fill("201人目");
   await page.getByRole("button", { name: "確認へ進む" }).click();
   await page.getByRole("button", { name: "この条件で計算する" }).click();
-  await expect(page.getByRole("heading", { level: 1, name: "計算結果の概要" })).toBeVisible();
+  await openOverview(page);
   await expect(page.getByRole("alert")).toContainText("保存できるのは200人までです。");
   const names = await page.evaluate(() => (JSON.parse(localStorage.getItem("birth-profile-people")!) as { name: string }[]).map((p) => p.name));
   expect(names).toHaveLength(200);
@@ -828,12 +841,84 @@ test("どの体系でも総合的な読み解きが先頭にあり、くわし�
   await expect(card).toHaveCount(0);
 });
 
-test("時刻がわからないときも、概要と数秘術の読み解きは読める", async ({ page }) => {
-  const rec = (key: string, phrases: Record<string, string>) => ({ key, locale: "ja", body: "本文。", sources: [], rights: { status: "owner_original" }, review: "approved", phrases: Object.fromEntries(Object.entries(phrases).map(([k, text]) => [k, { text, basis: "synthesis" }])) });
-  await page.route("**/content/ja.json", (r) => r.fulfill({ json: { schemaVersion: 1, records: [rec("num.life_path.4", { theme: "土台を築いて形にする", gift: "続ける力", step: "始めてみる" }), rec("num.birthday.1", { talent: "動き出す力" })] } }));
-  await toResults(page, { y: "2000", m: "1", d: "1", accuracy: "不明" });
-  await expect(page.locator(".synthesis-card")).toContainText("土台を築いて形にすること");
-  await expect(page.locator(".synthesis-card")).toContainText("生まれた時刻を入れると読めます");
-  await page.getByRole("navigation", { name: "体系の切り替え" }).getByRole("link", { name: "数秘術", exact: true }).click();
-  await expect(page.locator(".synthesis-card")).toContainText("あなたは「動き出す力」を使って、「土台を築いて形にすること」を学んでいきます。");
+/** 「ひと目で見る」を確かめるための、合成の解説データ(2000-01-01 12:00 東京) */
+const glanceRecords = () => {
+  const rec = (key: string, phrases: Record<string, string>, extra = {}) => ({ key, locale: "ja", body: "本文。", sources: [], rights: { status: "owner_original" }, review: "approved", phrases: Object.fromEntries(Object.entries(phrases).map(([k, text]) => [k, { text, basis: "synthesis" }])), ...extra });
+  const signs = ["aries", "taurus", "gemini", "cancer", "leo", "virgo", "libra", "scorpio", "sagittarius", "capricorn", "aquarius", "pisces"];
+  return [
+    ...signs.flatMap((s) => [
+      rec(`west.sign.${s}`, { sun: `太陽の${s}な人`, asc: `印象の${s}な人`, moon: `月の${s}なとき`, venus: "まっすぐ愛する", mars: "一気に走る", mc: "合成の役割", saturn: "人を信じること", trap: "急ぎすぎて疲れがちです。", step: "深呼吸してみる" }),
+      rec(`vedic.rashi.${s}`, { want: "合成の願い" }),
+      rec(`eso.sign.${s}`, { act: "本当に大切なものを照らす" }),
+    ]),
+    rec("num.life_path.4", { theme: "土台を築いて形にする", gift: "続ける力", step: "続けたいことを決めてみる", trap: "合成の注意です。" }),
+    rec("gk.key.38", {}, { summary: "もがき → 忍耐 → 名誉" }), rec("gk.key.39", {}, { summary: "挑発 → 活力 → 解放" }),
+  ];
+};
+
+test("計算すると、まず「ひと目で見る」画面が開き、触ると言葉が変わる", async ({ page }) => {
+  const errors: string[] = [];
+  page.on("console", (m) => { if (m.type() === "error") errors.push(m.text()); });
+  page.on("pageerror", (e) => errors.push(String(e)));
+  await page.route("**/content/ja.json", (r) => r.fulfill({ json: { schemaVersion: 1, records: glanceRecords() } }));
+  await toConfirm(page, SYNTHETIC);
+  await page.getByRole("button", { name: "この条件で計算する" }).click();
+  await expect(page.getByRole("heading", { level: 1, name: "あなたは、こんな人" })).toBeVisible();
+  const bubble = page.locator(".g-bubble");
+  await expect(bubble).toContainText("太陽のcapricornな人");
+  await page.getByRole("button", { name: "こころ", exact: true }).click();
+  await expect(bubble).toContainText(/ほっとするのは月の.+なとき/);
+  await page.getByRole("button", { name: "たましい", exact: true }).click();
+  await expect(bubble).toContainText("本当に大切なものを照らすこと");
+
+  // キャラクターの頭の上の星を触っても、同じ言葉が出る
+  await page.getByRole("button", { name: "わたし", exact: true }).click();
+  const box = (await page.locator(".g-canvas").boundingBox())!;
+  await page.locator(".g-canvas").click({ position: { x: box.width / 2, y: box.height * 0.2 } });
+  await expect(bubble).toContainText("本当に大切なものを照らすこと");
+
+  // カードの裏に、理由とくわしい画面への入口がある
+  await expect(page.getByRole("button", { name: "もどす" })).toHaveCount(0);
+  await page.getByRole("button", { name: /^愛し方/ }).click();
+  await expect(page.getByText(/^金星が.+座にあるから$/)).toBeVisible();
+  await page.getByRole("button", { name: "もどす" }).click();
+  await expect(page.getByRole("button", { name: /^愛し方/ })).toBeFocused();
+
+  // 10の星が、4つの力に分かれる
+  await expect(page.locator(".g-ball")).toHaveCount(10);
+  // 12の場所
+  await page.getByRole("button", { name: /^仲間（星/ }).click();
+  await expect(page.locator(".g-place-text")).toContainText("仲間と一緒に動くとき");
+  // CSP のもとでも12の場所が重ならずに並ぶ
+  const spots = await page.locator(".g-place").evaluateAll((list) => list.map((b) => { const r = b.getBoundingClientRect(); return `${Math.round(r.x)},${Math.round(r.y)}`; }));
+  expect(new Set(spots).size).toBe(12);
+  // 闇から光へ
+  const slider = page.getByRole("slider");
+  await expect(slider).toHaveAttribute("aria-valuetext", "もがき");
+  await slider.fill("100");
+  await expect(slider).toHaveAttribute("aria-valuetext", "名誉");
+  await page.getByRole("button", { name: "進化", exact: true }).click();
+  await expect(slider).toHaveAttribute("aria-valuetext", "挑発");
+
+  expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0);
+  // くわしい画面と行き来できる
+  await page.getByRole("link", { name: /西洋占星術/ }).click();
+  await expect(page.getByRole("heading", { level: 1, name: "西洋占星術" })).toBeVisible();
+  await page.getByRole("link", { name: "ひと目で見る" }).click();
+  await expect(page.getByRole("heading", { level: 1, name: "あなたは、こんな人" })).toBeVisible();
+  await page.reload();
+  await expect(page.getByRole("heading", { level: 1, name: "あなたは、こんな人" })).toBeVisible();
+  expect(errors).toEqual([]);
+});
+
+test("ひと目で見る: 動きを減らす設定では、最初から止まっている", async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await toConfirm(page, SYNTHETIC);
+  await page.getByRole("button", { name: "この条件で計算する" }).click();
+  await expect(page.getByRole("button", { name: "動かす" })).toBeVisible();
+  const shot = () => page.locator(".g-canvas").evaluate((c) => (c as HTMLCanvasElement).toDataURL());
+  const first = await shot();
+  await page.waitForTimeout(400);
+  expect(await shot()).toBe(first);
+  await expect(page.locator(".g-ball").first()).toHaveCSS("opacity", "1");
 });

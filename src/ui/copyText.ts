@@ -19,7 +19,7 @@ export interface BirthSummary {
 }
 
 function birthText({ birth, time, placeLabel }: BirthSummary): string {
-  const timeText = birth.timeAccuracy === "unknown" ? "不明" : `${time ?? ""}${birth.timeAccuracy === "approximate" ? "(おおよそ)" : ""}`;
+  const timeText = birth.timeAccuracy === "unknown" ? (birth.jdUt === null ? "不明" : "不明(0時0分として計算)") : `${time ?? ""}${birth.timeAccuracy === "approximate" ? "(おおよそ)" : ""}`;
   const lines = ["【出生情報】", `生年月日: ${birth.isoDate}`, `出生時刻: ${timeText}`, `出生地: ${placeLabel || "指定なし"}`];
   if (birth.timezone && birth.utc) lines.push(`タイムゾーン: ${birth.timezone}`);
   return lines.join("\n");
@@ -54,6 +54,8 @@ export interface TextOptions {
   brief?: boolean;
   /** brief のとき、主要な項目に絞る(全体のプロンプト)。false ならその体系の項目を広めに残す */
   summaryOnly?: boolean;
+  /** 時刻不明を0時0分として計算した結果か */
+  unknownTime?: boolean;
   /** 秘教占星術のくわしさ。省くと、プロンプト用(compact)は詳しい人向け、それ以外は画面で選んだもの */
   level?: Level;
 }
@@ -93,7 +95,7 @@ export function moduleText(m: ModuleResult, content: ContentMap, options: TextOp
     lines.push(`${(m.missing ?? []).map((x) => MISSING_LABELS[x]).join("、")}がないため計算していません。`);
     return lines.join("\n");
   }
-  if (m.status === "provisional") lines.push("おおよその時刻による仮計算です。");
+  if (m.status === "provisional") lines.push(options.unknownTime ? "出生時刻が不明のため、0時0分として計算しています。" : "おおよその時刻による仮計算です。");
   const groups = new Map<string, ResultItem[]>();
   const summary = SUMMARY_ITEMS[m.moduleId] ?? [];
   const shown = !options.brief ? m.items
@@ -121,12 +123,14 @@ export function moduleText(m: ModuleResult, content: ContentMap, options: TextOp
   return lines.join("\n");
 }
 
+const withTime = (options: TextOptions, summary: BirthSummary): TextOptions => ({ ...options, unknownTime: summary.birth.timeAccuracy === "unknown" });
+
 export function singleModuleText(m: ModuleResult, summary: BirthSummary, content: ContentMap, options: TextOptions = {}): string {
-  return [birthText(summary), moduleText(m, content, options), SITE_LINE].join("\n\n");
+  return [birthText(summary), moduleText(m, content, withTime(options, summary)), SITE_LINE].join("\n\n");
 }
 
 export function allModulesText(modules: Readonly<Record<string, ModuleResult>>, summary: BirthSummary, content: ContentMap, options: TextOptions = {}): string {
-  return [birthText(summary), ...MODULE_ORDER.map((id) => moduleText(modules[id]!, content, options)), SITE_LINE].join("\n\n");
+  return [birthText(summary), ...MODULE_ORDER.map((id) => moduleText(modules[id]!, content, withTime(options, summary))), SITE_LINE].join("\n\n");
 }
 
 /** 1つの項目だけの値と解説(出生情報は含めない)。その項目について AI と観照するときに使う */

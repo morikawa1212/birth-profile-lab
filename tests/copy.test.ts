@@ -44,6 +44,11 @@ describe("コピーの文章", () => {
     const unknown = allModulesText(await calculate(b1, engine), { birth: b1, placeLabel: "" }, new Map());
     for (const x of ["出生時刻: 不明", "出生地: 指定なし", "出生時刻がないため計算していません。", "ライフパス: 4"]) expect(unknown, x).toContain(x);
     expect(unknown).not.toContain("タイムゾーン");
+    const b0 = norm({ ...BASE, time: "00:00", timeAccuracy: "unknown" }, [1999, 12, 31, 15, 0, 0]);
+    const midnight = allModulesText(await calculate(b0, engine), { birth: b0, placeLabel: "東京都千代田区" }, new Map());
+    expect(midnight).toContain("出生時刻: 不明(0時0分として計算)");
+    expect(midnight).toContain("出生時刻が不明のため、0時0分として計算しています。");
+    expect(midnight).not.toContain("おおよその時刻");
     const b2 = norm({ ...BASE, timeAccuracy: "approximate" }, BASE_UTC);
     const approx = allModulesText(await calculate(b2, engine), { birth: b2, time: "12:00", placeLabel: "東京都千代田区" }, new Map());
     expect(approx).toContain("出生時刻: 12:00(おおよそ)");

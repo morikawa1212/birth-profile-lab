@@ -31,7 +31,7 @@ describe("入力検証", () => {
 });
 
 describe("時刻の確かさ", () => {
-  it("不明なら正午で埋めず、数秘のみ計算する", async () => {
+  it("計算層は、時刻が渡らなければ自分では補わず、数秘のみ計算する", async () => {
     const ctx = norm({ date: "2000-01-01", timeAccuracy: "unknown" });
     expect(ctx.jdUt).toBeNull();
     const r = await calculate(ctx, engine);

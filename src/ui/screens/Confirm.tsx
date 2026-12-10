@@ -19,10 +19,10 @@ export function ConfirmScreen({ draft, placeLabel, confirmation: c, busy, onBack
       <h1 tabIndex={-1}>計算の条件を確認する</h1>
       <dl class="table">
         <dt>生年月日</dt><dd>{draft.date}</dd>
-        <dt>出生時刻</dt><dd>{draft.time ?? "不明"}{draft.timeAccuracy === "approximate" ? "(おおよそ)" : ""}</dd>
+        <dt>出生時刻</dt><dd>{draft.time ?? "不明(0時0分として計算)"}{draft.timeAccuracy === "approximate" ? "(おおよそ)" : ""}</dd>
         <dt>出生地</dt><dd>{placeLabel || "指定なし"}</dd>
         {draft.place && <><dt>緯度・経度</dt><dd>{draft.place.lat}, {draft.place.lon}</dd></>}
-        {draft.timezone && draft.time && <><dt>タイムゾーン</dt><dd>{draft.timezone}</dd></>}
+        {draft.timezone && <><dt>タイムゾーン</dt><dd>{draft.timezone}</dd></>}
         {c.status === "ok" && <>
           <dt>UTC差</dt><dd>{offsetText(c.time)}{c.overridden ? "(入力された値)" : ""}</dd>
           <dt>世界時</dt><dd>{c.time.utcText}</dd>

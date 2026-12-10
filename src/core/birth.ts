@@ -4,6 +4,8 @@ import { InputError } from "./errors";
 import type { BirthInput, NormalizedBirth, TimeAccuracy, UtcParts } from "./types";
 
 const MIN_YEAR = 1900;
+/** 出生時刻が不明のときに使う時刻(2026-12-11 オーナー決定) */
+export const UNKNOWN_TIME = "00:00";
 
 export interface NormalizeOptions {
   /** 入力の上限日 YYYY-MM-DD(通常は当日) */
@@ -43,7 +45,7 @@ export function normalizeBirth(input: BirthInput, opts: NormalizeOptions): Norma
 
   const accuracy: TimeAccuracy = input.timeAccuracy ?? (input.time ? "exact" : "unknown");
   if (!["exact", "approximate", "unknown"].includes(accuracy)) throw new InputError("出生時刻の確かさを選んでください。");
-  if (accuracy === "unknown" && input.time) {
+  if (accuracy === "unknown" && input.time && input.time !== UNKNOWN_TIME) {
     throw new InputError("時刻が不明の場合は、時刻を入力しないでください。おおよその時刻なら「おおよそ」を選んでください。");
   }
   if (accuracy !== "unknown" && !input.time) throw new InputError("出生時刻を入力してください。");
@@ -70,7 +72,7 @@ export function normalizeBirth(input: BirthInput, opts: NormalizeOptions): Norma
     jdUt = opts.toJdUt(utc);
   }
   if (accuracy === "approximate") notes.push("おおよその時刻による仮計算です。");
-  if (accuracy === "unknown") notes.push("出生時刻が不明のため、時刻を使う計算は保留しています。");
+  if (accuracy === "unknown") notes.push(input.time ? "出生時刻が不明のため、0時0分として計算しています。" : "出生時刻が不明のため、時刻を使う計算は保留しています。");
 
   return {
     isoDate: input.date, year, month, day, timeAccuracy: accuracy,

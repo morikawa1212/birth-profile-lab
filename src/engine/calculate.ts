@@ -27,7 +27,7 @@ export async function calculate(ctx: NormalizedBirth, engine: SwissEngine, ids?:
     }
     const { items, data } = mod.compute(ctx, { ephemeris: engine }, mod.defaultSettings as never);
     const usesTime = mod.requires.includes("time");
-    out[id] = { ...base, status: usesTime && ctx.timeAccuracy === "approximate" ? "provisional" : "calculated", items, data };
+    out[id] = { ...base, status: usesTime && ctx.timeAccuracy !== "exact" ? "provisional" : "calculated", items, data };
   }
   return out;
 }

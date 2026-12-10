@@ -53,7 +53,7 @@ export function InstallScreen({ hasResult }: { hasResult: boolean }) {
 
   return (
     <section class="install">
-      <p><a href={hasResult ? "#overview" : "#"}>{hasResult ? "結果へ戻る" : "入力へ戻る"}</a></p>
+      <p><a href={hasResult ? "#glance" : "#"}>{hasResult ? "結果へ戻る" : "入力へ戻る"}</a></p>
       <h1 tabIndex={-1}>ホーム画面に追加する</h1>
       <div class="stack">
         <section class="card">

@@ -11,7 +11,7 @@ export function AboutScreen({ hasResult, result, content }: { hasResult: boolean
   const about = content.get("site.about")?.body;
   return (
     <section>
-      <p><a href={hasResult ? "#overview" : "#"}>{hasResult ? "結果へ戻る" : "入力へ戻る"}</a></p>
+      <p><a href={hasResult ? "#glance" : "#"}>{hasResult ? "結果へ戻る" : "入力へ戻る"}</a></p>
       <h1 tabIndex={-1}>このサイトについて</h1>
       {about && <article class="about-article"><MiniMarkdown text={about} /></article>}
       <div class="stack">

@@ -19,7 +19,7 @@ import { buildSphereContemplationPrompt } from "../prompts";
 const OPTIONAL_KEY = /^gk\.sphere\.[a-z_]+\.line\.\d$/;
 
 export function DetailScreen({ result, moduleId, itemId, content }: { result: CalcResult; moduleId: string; itemId: string; content: ContentMap }) {
-  const m = result.modules[moduleId];
+  const m = Object.hasOwn(result.modules, moduleId) ? result.modules[moduleId] : undefined;
   // 秘教占星術の学ぶページ(記事と12星座)。計算結果とは別の読みもの
   const learn = moduleId === "esoteric" ? /^learn\.(article\.\d+|sign\.[a-z]+)$/.exec(itemId)?.[1] : undefined;
   if (learn) {
@@ -42,7 +42,7 @@ export function DetailScreen({ result, moduleId, itemId, content }: { result: Ca
       <p><a href={`#${moduleId}`}>{MODULE_LABELS[moduleId]}へ戻る</a></p>
       <h1 tabIndex={-1}>{item.label}</h1>
       <p class="result-value">{item.display}</p>
-      {m.status === "provisional" && <p class="notice">おおよその時刻による仮計算です。</p>}
+      {m.status === "provisional" && <p class="notice">{result.birth.timeAccuracy === "unknown" ? "出生時刻が不明のため、0時0分として計算しています。" : "おおよその時刻による仮計算です。"}</p>}
       {moduleId === "gene_keys" && <OfficialNote />}
       {moduleId === "gene_keys" && (
         <div class="contemplate">

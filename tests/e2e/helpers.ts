@@ -7,6 +7,8 @@ export async function fillBirth(page: Page, b: Birth) {
   await page.getByLabel("月", { exact: true }).selectOption(b.m);
   await page.getByLabel("日", { exact: true }).selectOption(b.d);
   if (b.accuracy) await page.getByLabel(b.accuracy, { exact: true }).check();
+  // 時刻不明でも出生地を聞くので、指定がなければ「わからない」にする
+  if (b.accuracy === "不明" && !b.place) await page.getByLabel("わからない", { exact: true }).check();
   if (b.time) await page.getByLabel("時刻", { exact: true }).fill(b.time);
   if (b.place) {
     await page.getByLabel(/市区町村名|都市名/).fill(b.place);
@@ -22,6 +24,12 @@ export async function toConfirm(page: Page, b: Birth) {
 export async function toResults(page: Page, b: Birth) {
   await toConfirm(page, b);
   await page.getByRole("button", { name: "この条件で計算する" }).click();
+  await openOverview(page);
+}
+/** 計算の直後は「ひと目で見る」が開くので、そこから概要へ進む */
+export async function openOverview(page: Page) {
+  await expect(page.getByRole("heading", { level: 1, name: /こんな人$/ })).toBeVisible();
+  await page.getByRole("link", { name: /概要とコピー/ }).click();
   await expect(page.getByRole("heading", { level: 1, name: "計算結果の概要" })).toBeVisible();
 }
 export const SYNTHETIC: Birth = { y: "2000", m: "1", d: "1", time: "12:00", place: "東京都千代田区" };

@@ -12,6 +12,11 @@ test("確認画面", async ({ page }) => { await toConfirm(page, SYNTHETIC); awa
 test("概要と各体系", async ({ page }) => {
   await toResults(page, SYNTHETIC);
   await check(page);
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.getByRole("link", { name: "ひと目で見る" }).click();
+  await expect(page.locator(".g-canvas")).toBeVisible();
+  await check(page);
+  await page.getByRole("link", { name: /概要とコピー/ }).click();
   for (const tab of ["遺伝子易経", "西洋占星術", "秘教占星術", "インド占星術", "数秘術"]) {
     await page.getByRole("link", { name: tab, exact: true }).first().click();
     await check(page);

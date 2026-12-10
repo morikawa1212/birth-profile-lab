@@ -8,6 +8,7 @@ import { AboutScreen } from "./screens/About";
 import { ConfirmScreen } from "./screens/Confirm";
 import { DetailScreen } from "./screens/Detail";
 import { fromSaved, InputScreen, type InputState } from "./screens/Input";
+import { GlanceScreen } from "./glance/Glance";
 import { InstallScreen } from "./screens/Install";
 import { ResultsScreen } from "./screens/Results";
 import { BUILD_VERSION, HP_URL, SOURCE_URL } from "./site";
@@ -18,6 +19,8 @@ export const todayLocal = (): string => {
   const d = new Date();
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
 };
+/** 計算したあとに最初に出る画面 */
+const isGlance = (route: string | undefined): boolean => !route || route === "glance";
 const useHash = (): string => {
   const [hash, setHash] = useState(location.hash.slice(1));
   useEffect(() => {
@@ -86,7 +89,7 @@ export function App() {
         const r = await call("calculate", s.draft, todayLocal());
         setInputState(fromSaved(s.draft, s.placeLabel, s.name));
         show(r, s.draft, s.placeLabel, s.name);
-        if (!location.hash) location.hash = "overview";
+        if (!location.hash) location.hash = "glance";
       } catch {
         clearSession();
       } finally {
@@ -116,14 +119,14 @@ export function App() {
     else if (outcome === "full") setError(`保存できるのは${MAX_PEOPLE}人までです。「保存した人」から不要な人を消すと、保存できます。結果は表示しています。`);
     else if (saveName) setError("この端末には保存できませんでした。結果は表示しています。");
     show(r, d, placeLabel, saved && saveName ? saveName : "");
-    if (location.hash !== "#overview") location.hash = "overview";
+    if (location.hash !== "#glance") location.hash = "glance";
   });
   const pickPerson = (p: SavedPerson) => guarded(async () => {
     const r = await call("calculate", p.draft, todayLocal());
     setInputState(fromSaved(p.draft, p.placeLabel, p.name));
     setSaveName(null);
     show(r, p.draft, p.placeLabel, p.name);
-    if (location.hash !== "#overview") location.hash = "overview";
+    if (location.hash !== "#glance") location.hash = "glance";
   });
   const restart = () => {
     setResult(null);
@@ -139,17 +142,18 @@ export function App() {
   return (
     <div class="page">
       <header class="site-header">
-        <a class="brand" href="#" onClick={(e) => { if (result) { e.preventDefault(); location.hash = "overview"; } }}>出生プロフィール</a>
+        <a class="brand" href="#" onClick={(e) => { if (result) { e.preventDefault(); location.hash = "glance"; } }}>出生プロフィール</a>
         <ExtLink href={HP_URL}>森川尭史のHPへ</ExtLink>
       </header>
-      <main ref={main} class="content">
+      <main ref={main} class={view === "results" && isGlance(route) ? "content is-glance" : "content"}>
         {error && <p class="alert" role="alert">{error}</p>}
         {view === "restoring" && <p class="note" role="status">前の結果を読み込んでいます。</p>}
         {view === "input" && <InputScreen initial={inputState} busy={busy} people={people} onSubmit={submitInput} onPick={pickPerson} onDelete={(id) => setPeople(removePerson(id))} />}
         {view === "confirm" && draft && confirmation && (
           <ConfirmScreen draft={draft} placeLabel={placeLabel} confirmation={confirmation} busy={busy} onBack={() => { setError(""); setStage("input"); }} onChange={reconfirm} onCalculate={runCalculation} />
         )}
-        {view === "results" && result && <ResultsScreen result={result} tab={route || "overview"} {...(draft?.time ? { time: draft.time } : {})} placeLabel={placeLabel} personName={personName} content={content} onRestart={restart} />}
+        {view === "results" && result && isGlance(route) && <GlanceScreen result={result} personName={personName} content={content} onRestart={restart} />}
+        {view === "results" && result && !isGlance(route) && <ResultsScreen result={result} tab={route || "overview"} {...(draft?.time ? { time: draft.time } : {})} placeLabel={placeLabel} personName={personName} content={content} onRestart={restart} />}
         {view === "detail" && result && <DetailScreen result={result} moduleId={route!} itemId={itemId!} content={content} />}
         {view === "about" && <AboutScreen hasResult={!!result} result={result} content={content} />}
         {view === "install" && <InstallScreen hasResult={!!result} />}

@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // 入力から確認画面の内容を作り、本人が確認した条件で正規化する。
-import { normalizeBirth, parseIsoDate, validateTime } from "../core/birth";
+import { normalizeBirth, parseIsoDate, UNKNOWN_TIME, validateTime } from "../core/birth";
 import { InputError } from "../core/errors";
 import type { BirthInput, NormalizedBirth, UtcParts } from "../core/types";
 import { formatOffset, fromOffset, parseOffset, resolveLocal, wallToEpoch, type TzData, type UtcCandidate } from "./tz";
@@ -18,8 +18,6 @@ export interface ConfirmedTime {
   utcText: string;
 }
 export type Confirmation =
-  /** 時刻を使わないので確認事項がない */
-  | { status: "no_time" }
   | { status: "ok"; time: ConfirmedTime; overridden: boolean; review: boolean; message?: string }
   | { status: "ambiguous"; choices: readonly [ConfirmedTime, ConfirmedTime]; message: string }
   | { status: "nonexistent"; message: string };
@@ -47,8 +45,25 @@ const needsReview = (draft: BirthDraft): boolean =>
   (draft.date < "1970-01-01" && draft.timezone !== "Asia/Tokyo") || JAPAN_1951_END(draft);
 const reviewMessage = (draft: BirthDraft): string => (JAPAN_1951_END(draft) ? JAPAN_1951_MESSAGE : REVIEW_MESSAGE);
 
+/** 時刻不明の入力。タイムゾーンも分からない(出生地を聞いていなかった頃に保存した)ときは日本時間とする */
+const isUnknownTime = (draft: BirthDraft): boolean => !draft.time && (draft.timeAccuracy ?? "unknown") === "unknown";
+const zoneOrJapan = (draft: BirthDraft): string => draft.timezone ?? "Asia/Tokyo";
+
+/** 時刻不明のときの0時0分。夏時間の切り替えで0時0分がない日は切り替え前のUTC差で、2回ある日は先のほうで数える */
+function midnight(draft: BirthDraft, tz: TzData): UtcCandidate {
+  const wall = wallOf({ ...draft, time: UNKNOWN_TIME });
+  for (let minutes = 0; minutes <= 180; minutes += 15) {
+    const r = resolveLocal(tz, zoneOrJapan(draft), wall - minutes * 60);
+    if (r.kind === "nonexistent") continue;
+    const before = r.kind === "ok" ? r.candidate : r.candidates[0];
+    return minutes === 0 ? before : fromOffset(wall, before.offsetSeconds);
+  }
+  throw new InputError("この日の0時0分を世界時へ変換できませんでした。");
+}
+
 export function confirmBirth(draft: BirthDraft, tz: TzData): Confirmation {
-  if (!draft.time) return { status: "no_time" };
+  if (isUnknownTime(draft)) return { status: "ok", time: toConfirmed(midnight(draft, tz)), overridden: false, review: false };
+  if (!draft.time) throw new InputError("出生時刻を入力してください。");
   if (!draft.timezone) throw new InputError("出生時刻の計算には、出生地またはタイムゾーンが必要です。");
   const wall = wallOf(draft);
   if (draft.utcOffsetOverride) {
@@ -82,6 +97,11 @@ export interface ResolveOptions {
 
 /** 確認済みの入力を計算用に正規化する。未解決の時刻は計算へ進めない */
 export function resolveBirth(draft: BirthDraft, tz: TzData, opts: ResolveOptions): NormalizedBirth {
+  if (isUnknownTime(draft)) {
+    validateDraft(draft, opts.today);
+    const input: BirthInput = { ...draft, timeAccuracy: "unknown", time: UNKNOWN_TIME, timezone: zoneOrJapan(draft) };
+    return normalizeBirth(input, { today: opts.today, toJdUt: opts.toJdUt, tzdataVersion: tz.version, utc: midnight(draft, tz).utc });
+  }
   let utc: UtcParts | undefined;
   const base = { today: opts.today, toJdUt: opts.toJdUt, tzdataVersion: tz.version };
   if (draft.time) {
