@@ -44,12 +44,21 @@ export function ResultsScreen({ result, tab, time, placeLabel, personName = "", 
         {tabs.map(([id, label]) => <a key={id} href={`#${id}`} aria-current={active === id ? "page" : undefined}>{label}</a>)}
       </nav>
       {result.birth.notes.map((n) => <p key={n} class="notice">{n}</p>)}
+      {active === "overview"
+        ? <Overview result={result} content={content} />
+        : <ModuleView key={active} module={result.modules[active]!} content={content} />}
       {(active === "overview" || result.modules[active]!.status !== "unavailable") && (
-        <div class="copy-row">
+        <section class="copy-section" aria-labelledby="copy-title">
+          <h2 id="copy-title">分析結果をコピーする</h2>
           {active === "overview"
             ? <CopyButton primary label="すべての分析結果をコピー" text={() => allModulesText(result.modules, summary, content)} />
             : <CopyButton primary label={`${MODULE_LABELS[active]}の分析結果をコピー`} text={() => singleModuleText(result.modules[active]!, summary, content)} />}
           <p class="note copy-note">コピーしてAIでの分析などでご活用ください。コピーには生年月日、時刻、出生地と解説の本文が含まれます。貼り付けた内容は、貼り付け先のサービスへ送られます。</p>
+          {active === "overview" && (
+            <div class="prompt-buttons copy-each">
+              {MODULE_ORDER.filter((id) => result.modules[id]!.status !== "unavailable").map((id) => <CopyButton key={id} label={`${MODULE_LABELS[id]}の分析結果をコピー`} text={() => singleModuleText(result.modules[id]!, summary, content)} />)}
+            </div>
+          )}
           <section class="prompt-box" aria-labelledby="prompt-title">
             <h2 id="prompt-title">{active === "gene_keys" ? "AI観照サポート用プロンプト生成" : "AI鑑定用プロンプト生成"}</h2>
             <p class="note">{active === "gene_keys"
@@ -74,11 +83,9 @@ export function ResultsScreen({ result, tab, time, placeLabel, personName = "", 
                   : <PromptButton label={`${MODULE_LABELS[active]}の鑑定`} text={() => buildSinglePrompt(active, moduleBody(active), brief)} />}
             </div>
           </section>
-        </div>
+        </section>
       )}
-      {active === "overview"
-        ? <Overview result={result} summary={summary} content={content} />
-        : <ModuleView module={result.modules[active]!} content={content} />}
+      {active !== "overview" && <ModuleReference module={result.modules[active]!} content={content} />}
       <SessionInvite />
       <div class="actions"><button type="button" class="btn secondary" onClick={onRestart}>入力をやり直す</button></div>
     </section>
@@ -134,14 +141,17 @@ function Unavailable({ module }: { module: ModuleResult }) {
   return <p class="notice">この体系の計算には{(module.missing ?? []).map((m) => MISSING_LABELS[m]).join("、")}が必要です。</p>;
 }
 
+/** 解説が短いので、最初から開いておく体系(秘教占星術と遺伝子易経は長いので、要約を見せて閉じておく) */
+const OPEN_MODULES = new Set(["western", "vedic", "numerology"]);
+
 function ItemRow({ moduleId, item, content, expandable = false }: { moduleId: string; item: ResultItem; content: ContentMap; expandable?: boolean }) {
   const summary = itemSummary(moduleId, item, content);
   return (
     <li>
       <a class="item" href={`#${moduleId}/${item.id}`}><span>{item.label}</span> <strong>{item.display}</strong>{summary && <small class="summary"> {summary}</small>}</a>
       {expandable && hasExplanation(item.contentKeys, content) && (
-        <details class="item-more">
-          <summary>解説を開く</summary>
+        <details class="item-more" open={OPEN_MODULES.has(moduleId)}>
+          <summary>{OPEN_MODULES.has(moduleId) ? "解説" : "解説を開く"}</summary>
           <Explanation keys={item.contentKeys} content={content} />
         </details>
       )}
@@ -149,7 +159,7 @@ function ItemRow({ moduleId, item, content, expandable = false }: { moduleId: st
   );
 }
 
-function Overview({ result, summary, content }: { result: CalcResult; summary: BirthSummary; content: ContentMap }) {
+function Overview({ result, content }: { result: CalcResult; content: ContentMap }) {
   return (
     <div class="stack">
       <p class="note">各体系の主要な項目です。項目を選ぶと詳しい内容を確認できます。体系どうしを組み合わせた鑑定は行いません。</p>
@@ -161,9 +171,9 @@ function Overview({ result, summary, content }: { result: CalcResult; summary: B
             <h2><a href={`#${id}`}>{MODULE_LABELS[id]}</a></h2>
             {m.status === "unavailable" ? <Unavailable module={m} /> : (
               <>
-                <ul class="items">{items.map((i) => <ItemRow key={i.id} moduleId={id} item={i} content={content} />)}</ul>
+                <ul class="items">{items.map((i) => <ItemRow key={i.id} moduleId={id} item={i} content={content} expandable />)}</ul>
                 {id === "gene_keys" && <div class="copy-row card-copy"><DictionaryLink module={m} /></div>}
-                <div class="copy-row card-copy"><CopyButton label={`${MODULE_LABELS[id]}の分析結果をコピー`} text={() => singleModuleText(m, summary, content)} /></div>
+                <p class="card-more"><a href={`#${id}`}>{MODULE_LABELS[id]}の結果をすべて見る →</a></p>
               </>
             )}
           </section>
@@ -217,13 +227,20 @@ function ModuleView({ module: m, content }: { module: ModuleResult; content: Con
           <ul class="items">{aspects.map((i) => <ItemRow key={i.id} moduleId={m.moduleId} item={i} content={content} />)}</ul>
         </details>
       )}
-      {m.status !== "unavailable" && <SourcesCard moduleId={m.moduleId} content={content} />}
-      {m.status !== "unavailable" && (
-        <details class="card">
-          <summary>採用している計算方法</summary>
-          <SettingsTable module={m} />
-        </details>
-      )}
+    </div>
+  );
+}
+
+/** 出典と計算方法。結果とコピーの下に置く */
+function ModuleReference({ module: m, content }: { module: ModuleResult; content: ContentMap }) {
+  if (m.status === "unavailable") return null;
+  return (
+    <div class="stack reference">
+      <SourcesCard moduleId={m.moduleId} content={content} />
+      <details class="card">
+        <summary>採用している計算方法</summary>
+        <SettingsTable module={m} />
+      </details>
     </div>
   );
 }

@@ -746,3 +746,38 @@ test("ホーム画面に追加: 入力画面と下の案内から方法の画面
   }
   expect(problems).toEqual([]);
 });
+
+test("結果の並び: 鑑定結果が先で、コピー、AIプロンプト、セッションの案内の順に続く", async ({ page }) => {
+  await toResults(page, SYNTHETIC);
+  for (const tab of ["概要", "西洋占星術", "インド占星術", "秘教占星術", "遺伝子易経", "数秘術"]) {
+    await page.getByRole("navigation", { name: "体系の切り替え" }).getByRole("link", { name: tab, exact: true }).click();
+    await expect(page.getByRole("heading", { level: 1, name: tab === "概要" ? "計算結果の概要" : tab })).toBeVisible();
+    const tops = await page.evaluate(() => {
+      const y = (e: Element | null | undefined) => e ? e.getBoundingClientRect().top : NaN;
+      const shown = [...document.querySelectorAll(".items")].filter((e) => !e.closest("details:not([open])"));
+      return [
+        y(document.querySelector(".tabs")),
+        y(shown.at(0)),
+        y(shown.at(-1)),
+        y(document.querySelector(".copy-section .copy-btn")),
+        y(document.querySelector("#prompt-title")),
+        y(document.querySelector(".session-invite")),
+      ];
+    });
+    expect(tops.every(Number.isFinite), `${tab}: ${tops}`).toBe(true);
+    expect([...tops].sort((a, b) => a - b), tab).toEqual(tops);
+  }
+});
+
+test("結果の画面で、短い解説は最初から読め、概要から各体系のすべての結果へ進める", async ({ page }) => {
+  const rec = (key: string, body: string) => ({ key, locale: "ja", body, sources: [], rights: { status: "owner_original" }, review: "approved" });
+  await page.route("**/content/ja.json", (r) => r.fulfill({ json: { schemaVersion: 1, records: [rec("num.life_path.4", "数秘の解説文。"), rec("gk.sphere.lifes_work", "スフィアの解説文。")] } }));
+  await toResults(page, SYNTHETIC);
+  await expect(page.getByText("数秘の解説文。")).toBeVisible();
+  await expect(page.getByText("スフィアの解説文。")).toBeHidden();
+  await page.locator(".item-more > summary", { hasText: "解説を開く" }).first().click();
+  await expect(page.getByText("スフィアの解説文。")).toBeVisible();
+  await page.getByRole("link", { name: "数秘術の結果をすべて見る" }).click();
+  await expect(page.getByRole("heading", { level: 1, name: "数秘術" })).toBeVisible();
+  await expect(page.getByText("数秘の解説文。")).toBeVisible();
+});

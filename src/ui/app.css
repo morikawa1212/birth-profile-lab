@@ -290,3 +290,9 @@ a.dictionary-link { text-decoration: none; min-height: 44px; padding: 8px 18px; 
 .install-steps h2 { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 0; }
 .install-steps ol { margin: 0; padding-left: 1.6em; }
 .install-steps li + li { margin-top: 6px; }
+/* 結果の下に置く、コピーとAIプロンプト */
+.copy-section { margin: 28px 0 16px; padding-top: 18px; border-top: 1px solid var(--line); }
+.copy-section h2 { margin-top: 0; }
+.copy-each { margin-top: 14px; }
+.card-more { margin: 10px 0 0; }
+.reference { margin-top: 16px; }
