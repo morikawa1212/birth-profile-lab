@@ -37,7 +37,7 @@ function western(item: ResultItem, content: ContentMap, level: Level): string[] 
   const retro = level !== "easy" && item.value.retrograde === true && "逆行しているため、外に出す前に内側で深まります。";
   if (OUTER[item.id]) {
     if (!phraseOf(content, `west.planet.${item.id}`, "theme")) return [];
-    return L(OUTER[item.id], "動きがゆっくりなので、同じ世代の人は同じ星座になります。", house && `${inHouse || "あなたの場合は、"}${HOUSE_SCENE[house]}の中で表れやすくなります。`, retro);
+    return L(OUTER[item.id], "動きがゆっくりなので、同じ世代の人と共通しやすい星です。", house && `${inHouse || "あなたの場合は、"}${HOUSE_SCENE[house]}の中で表れやすくなります。`, retro);
   }
   const w = WEST[item.id];
   const text = w ? phraseOf(content, `west.sign.${sign}`, w[0]) : "";
@@ -62,7 +62,7 @@ function vedic(item: ResultItem, content: ContentMap, level: Level): string[] {
     : item.id === "rahu" ? rashi("want") && `あなたが引き寄せられるのは${q(rashi("want"))}です。`
       : item.id === "ketu" ? rashi("have") && `あなたに身についているのは${q(rashi("have"))}です。`
         : rashi("nature") && `あなたの場合は、${rashi("nature")}形で表れます。`;
-  return L(`${GRAHA[item.id]}は、${theme}を表します。`, mine, scene && `${easy ? "とくに" : `第${house}室にあるため`}、${scene}で働きます。`);
+  return L(`${GRAHA[item.id]}は、${theme}を表します。`, mine, scene && `${easy ? "とくに" : `第${house}室にあるため`}、${scene}に表れやすくなります。`);
 }
 
 /** その人に合わせた短い文。句がそろわないときは空 */

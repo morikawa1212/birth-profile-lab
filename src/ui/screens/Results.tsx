@@ -172,7 +172,7 @@ function Overview({ result, content }: { result: CalcResult; content: ContentMap
         const items = SUMMARY_ITEMS[id]!.map((x) => m.items.find((i) => i.id === x)).filter((x): x is ResultItem => !!x);
         return (
           <section key={id} class="card">
-            <h2><a href={`#${id}`}>{MODULE_LABELS[id]}</a></h2>
+            <h3 class="card-title"><a href={`#${id}`}>{MODULE_LABELS[id]}</a></h3>
             {m.status === "unavailable" ? <Unavailable module={m} /> : (
               <>
                 <ul class="items">{items.map((i) => <ItemRow key={i.id} moduleId={id} item={i} content={content} expandable />)}</ul>

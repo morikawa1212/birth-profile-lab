@@ -72,7 +72,7 @@ export function DetailScreen({ result, moduleId, itemId, content }: { result: Ca
 function ItemReading({ item, content }: { item: ResultItem; content: ContentMap }) {
   const lines = itemReading(item, content, useLevel());
   if (!lines.length) return null;
-  return <section class="card"><h2>あなたの{item.label}</h2><Lines text={lines} /></section>;
+  return <section class="card"><h2>あなたの場合</h2><Lines text={lines} /></section>;
 }
 
 function ContentSection({ contentKey, record }: { contentKey: string; record: ContentRecord | undefined }) {

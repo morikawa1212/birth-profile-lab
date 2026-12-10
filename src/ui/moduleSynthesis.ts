@@ -82,7 +82,7 @@ export function overviewSynthesis(modules: Readonly<Record<string, ModuleResult>
     ) : [], true),
     block("数秘術：人生のテーマ", theme && `${theme}こと`, "", num ? L(easy ? "生年月日の数字から読んだ、一生のテーマです。" : `ライフパスは${num.lifePath}、誕生数は${num.birthday}です。`) : []),
     block("遺伝子易経：日々の中で見つめること", gkSummary, wait("gene_keys"), gk ? L(
-      easy ? "左の状態に気づくほど、右の状態へ開いていきます。" : `ライフワークの${gk.display}を、心の闇 → 天の才 → 天の光の順に表しています。`,
+      easy ? "ライフワークの鍵を、心の闇 → 天の才 → 天の光の順に並べています。" : `ライフワークの${gk.display}を、心の闇 → 天の才 → 天の光の順に並べています。`,
     ) : []),
   ]);
   return sections;

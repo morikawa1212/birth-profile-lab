@@ -23,6 +23,8 @@ export function LevelSwitch() {
 export function SynthesisCard({ id, build, notice }: { id: string; build: (level: Level) => readonly SynthesisSection[]; notice?: string }) {
   const level = useLevel();
   const sections = build(level);
+  // 解説データを読み込めなかったときは、見出しだけの空のカードを出さない
+  if (!sections.length) return null;
   return (
     <section class="card synthesis-card" aria-labelledby={`${id}-synthesis-title`}>
       <h2 id={`${id}-synthesis-title`}>総合的な読み解き</h2>
