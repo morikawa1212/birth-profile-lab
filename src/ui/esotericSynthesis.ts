@@ -148,7 +148,7 @@ export function buildSynthesis(d: EsotericData, content: ContentMap, level: Leve
     const h2 = houseOfBody(ascRuler);
     const manner2 = ascRuler.placement.status === "not_calculated" ? "" : signPhrase(ascRuler.placement.position.signId, "manner");
     const special = r2 === "vulcan"
-      ? (easy ? "ヴァルカンは、まだ天文学では見つかっていない星です。" : "ヴァルカンは位置が分からないため、星座とハウスは読みません。")
+      ? (easy ? "ヴァルカンは、秘教で語られる惑星です。天文学では確認されていません。" : "ヴァルカンは位置が分からないため、星座とハウスは読みません。")
       : r2 === "moon"
         ? (easy ? "" : "乙女座を治める月は、奥にあるヴァルカンの力を隠しているとされます。荷物としての月とは分けて読みます。")
         : r2 === "earth"
