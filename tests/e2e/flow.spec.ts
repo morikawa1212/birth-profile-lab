@@ -754,7 +754,7 @@ test("結果の並び: 鑑定結果が先で、コピー、AIプロンプト、�
     await expect(page.getByRole("heading", { level: 1, name: tab === "概要" ? "計算結果の概要" : tab })).toBeVisible();
     const tops = await page.evaluate(() => {
       const y = (e: Element | null | undefined) => e ? e.getBoundingClientRect().top : NaN;
-      const shown = [...document.querySelectorAll(".items")].filter((e) => !e.closest("details:not([open])"));
+      const shown = Array.from(document.querySelectorAll(".items")).filter((e) => !e.closest("details:not([open])"));
       return [
         y(document.querySelector(".tabs")),
         y(shown.at(0)),
