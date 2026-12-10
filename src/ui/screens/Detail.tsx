@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
+import type { ComponentChildren } from "preact";
 import type { CalcResult } from "../../engine/worker";
 import type { ContentMap, ContentRecord } from "../content";
 import { contentHeading, MODULE_LABELS } from "../labels";
@@ -7,6 +8,9 @@ import { OfficialNote, SettingsTable } from "./Results";
 import { CopyButton } from "../CopyButton";
 import { itemText } from "../copyText";
 import { ExtLink } from "../ExtLink";
+import { Lines } from "../Lines";
+import { levelText, useLevel } from "../readingLevel";
+import { LevelSwitch } from "./Esoteric";
 import { buildSphereContemplationPrompt } from "../prompts";
 
 // スフィア別のラインは解説がある場合だけ表示する
@@ -23,7 +27,7 @@ export function DetailScreen({ result, moduleId, itemId, content }: { result: Ca
       <section>
         <p><a href="#esoteric">{MODULE_LABELS[moduleId]}へ戻る</a></p>
         <h1 tabIndex={-1}>{record?.title ?? contentHeading(key)}</h1>
-        <div class="stack"><ContentSection contentKey={key} record={record} /></div>
+        <div class="stack">{record?.levels && <LevelSwitch />}<ContentSection contentKey={key} record={record} /></div>
       </section>
     );
   }
@@ -45,6 +49,7 @@ export function DetailScreen({ result, moduleId, itemId, content }: { result: Ca
         </div>
       )}
       <div class="stack">
+        {moduleId === "esoteric" && <LevelSwitch />}
         {item.contentKeys.filter((key) => content.has(key) || !OPTIONAL_KEY.test(key)).map((key) => <ContentSection key={key} contentKey={key} record={content.get(key)} />)}
         <details class="card">
           <summary>計算条件</summary>
@@ -61,12 +66,18 @@ export function DetailScreen({ result, moduleId, itemId, content }: { result: Ca
 }
 
 function ContentSection({ contentKey, record }: { contentKey: string; record: ContentRecord | undefined }) {
+  const level = useLevel();
+  const short = levelText(record, level);
+  const eso = contentKey.startsWith("eso.");
+  const text = (t: string) => t.split(/\n{2,}/).map((p, i) => (eso ? <Lines key={i} text={p} /> : <p key={i}>{p}</p>));
   const keyNumber = /^gk\.key\.(\d+)$/.exec(contentKey)?.[1];
   return (
     <section class="card" data-content-key={contentKey}>
       <h2>{record?.title ?? contentHeading(contentKey)}</h2>
       {record?.review === "draft" && <p class="draft-tag">確認中の下書き</p>}
-      {record?.body ? paragraphs(record.body) : <p class="pending">解説準備中</p>}
+      {short ? <Lines text={short} /> : record?.body ? text(record.body) : <p class="pending">解説準備中</p>}
+      <More wrap={!!short}>
+      {short && record?.body ? text(record.body) : null}
       {record?.attributes?.length ? (
         <>
           <dl class="table">{record.attributes.map((a) => <><dt>{a.name}</dt><dd>{a.value}</dd></>)}</dl>
@@ -76,7 +87,7 @@ function ContentSection({ contentKey, record }: { contentKey: string; record: Co
       {record?.sections?.map((x) => (
         <>
           <h3>{x.heading}</h3>
-          {paragraphs(x.body)}
+          {text(x.body)}
         </>
       ))}
       {record?.questions?.length ? (
@@ -85,9 +96,13 @@ function ContentSection({ contentKey, record }: { contentKey: string; record: Co
           <ul>{record.questions.map((q, i) => <li key={i}>{q}</li>)}</ul>
         </>
       ) : null}
+      </More>
       {keyNumber && <p><ExtLink href={DICTIONARY_URL(Number(keyNumber))}>第{keyNumber}の鍵を64卦辞典で読む</ExtLink></p>}
     </section>
   );
 }
 
-const paragraphs = (text: string) => text.split(/\n{2,}/).map((p, i) => <p key={i}>{p}</p>);
+/** やさしい文章を出しているときは、元の長い解説を折りたたんでおく */
+function More({ wrap, children }: { wrap: boolean; children: ComponentChildren }) {
+  return wrap ? <details class="item-more"><summary>もっと詳しく読む</summary>{children}</details> : <>{children}</>;
+}

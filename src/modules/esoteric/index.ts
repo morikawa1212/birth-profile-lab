@@ -10,7 +10,8 @@ import {
   type CrossId, type EsotericBody, type RayNumber, type RulerScheme, type SignId,
 } from "./data";
 
-export const SCHEMES: readonly RulerScheme[] = ["esoteric", "orthodox", "hierarchical"];
+/** 画面と結果に出す支配星。ハイアラーキの支配星は、個人ではなく大きな生命の集団に当てはまる表なので出さない */
+export const SCHEMES: readonly RulerScheme[] = ["orthodox", "esoteric"];
 export const TRIAD = ["asc", "sun", "moon"] as const;
 export type TriadId = (typeof TRIAD)[number];
 
@@ -56,7 +57,7 @@ export interface EsotericData {
   /** ASC がない理由。出生地がないときなど */
   ascMissing?: "place";
   bodies: Readonly<Record<EsotericBody, EsotericBodyInfo>>;
-  /** ASC の3つの支配星と ASC の関係 */
+  /** ASC の支配星(通常・秘教)と ASC の関係 */
   ascRulers: readonly RulerLink[];
   houses: WesternData["houses"];
   mc: ZodiacPosition | null;

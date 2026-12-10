@@ -428,6 +428,20 @@ test("秘教占星術: チャート、支配星の切り替え、総合的な読
   await toResults(page, SYNTHETIC);
   await page.getByRole("navigation", { name: "体系の切り替え" }).getByRole("link", { name: "秘教占星術", exact: true }).click();
   await expect(page.getByRole("heading", { level: 1, name: "秘教占星術" })).toBeVisible();
+  // 読み解きがチャートより先にある
+  expect(await page.locator("#eso-synthesis-title, #eso-chart-title").allTextContents()).toEqual(["総合的な読み解き", "チャート"]);
+  // くわしさを選ぶと文章が変わり、読み込み直しても残る
+  const level = (name: string) => page.getByRole("button", { name, exact: true });
+  await expect(level("初めての人")).toHaveAttribute("aria-pressed", "true");
+  await expect(page.locator(".synthesis-card")).not.toContainText("支配星");
+  await expect(page.getByRole("link", { name: /ヴァルカン 位置算出対象外/ })).toBeHidden();
+  await level("少し知っている人").click();
+  await expect(page.locator(".synthesis-card")).toContainText("牡羊座の秘教的支配星は水星です。");
+  await level("詳しい人").click();
+  await expect(page.locator(".synthesis-card")).toContainText("光線の通り道");
+  await page.reload();
+  await expect(level("詳しい人")).toHaveAttribute("aria-pressed", "true");
+  await expect(page.getByText("ハイアラーキ")).toHaveCount(0);
   // 2000-01-01 12:00 東京: ASC 牡羊座、秘教的支配星は水星
   await expect(page.getByRole("link", { name: /ASC\(魂の方向性\) 牡羊座/ })).toBeVisible();
   await expect(page.getByRole("link", { name: /ASCの秘教的支配星 水星\(第4光線\) 山羊座/ })).toBeVisible();
@@ -440,9 +454,9 @@ test("秘教占星術: チャート、支配星の切り替え、総合的な読
   await expect(chart.getByRole("button", { name: "火星(ASCの通常の支配星)" })).toBeVisible();
   await chart.getByRole("button", { name: "地球" }).click();
   await expect(page.locator(".body-panel")).toContainText("射手座");
-  const headings = ["魂が発達させようとする資質", "現在のパーソナリティとの関係", "過去の条件づけと向き合うテーマ", "秘教的支配星が示す成長の方向性", "七光線の観点からの考察", "他者や集団への奉仕の可能性", "日常で意識するとよいこと"];
+  const headings = ["二枚のホロスコープを重ねて読む", "背負ってきた荷物の下ろし方", "七光線から見えるテーマ"];
   for (const h of headings) await expect(page.getByRole("heading", { level: 3, name: h })).toBeVisible();
-  await expect(page.locator(".synthesis-card")).toContainText("本人の魂やパーソナリティの光線は、出生チャートだけでは決まらない");
+  await expect(page.locator(".synthesis-card")).toContainText("あなた自身の魂の光線を決めるものではありません");
   await page.getByRole("button", { name: "秘教占星術の分析結果をコピー" }).click();
   await page.getByRole("button", { name: "秘教占星術の鑑定" }).click();
   await expect.poll(() => page.evaluate(() => (window as unknown as { copied: string[] }).copied.length)).toBe(2);
@@ -465,7 +479,7 @@ test("秘教占星術: 出生地がなければASCを出さない", async ({ pag
   await page.getByRole("button", { name: "この条件で計算する" }).click();
   await expect(page.getByRole("heading", { level: 1, name: "計算結果の概要" })).toBeVisible();
   await page.getByRole("navigation", { name: "体系の切り替え" }).getByRole("link", { name: "秘教占星術", exact: true }).click();
-  await expect(page.getByText("出生地がないため、ASCとハウスを推測せずに保留しています。").first()).toBeVisible();
+  await expect(page.getByText("出生地がないため、ASCとハウスは表示していません。").first()).toBeVisible();
   await expect(page.locator(".items").getByRole("link", { name: /^ASC/ })).toHaveCount(0);
   await expect(page.getByRole("link", { name: /太陽\(パーソナリティ\) 山羊座/ })).toBeVisible();
 });

@@ -1,13 +1,15 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
-// 秘教占星術のタブ: チャート、支配星の切り替え、総合的な読み解き、学ぶためのページ。
+// 秘教占星術のタブ: 総合的な読み解き、チャートと支配星の説明、学ぶためのページ。
 import { useState } from "preact/hooks";
 import { SIGN_IDS, SIGNS } from "../../core/zodiac";
 import { BODY_LABELS, CROSS_LABELS, RAY_NAMES, RULER_LABELS, type EsotericBody, type RulerScheme } from "../../modules/esoteric/data";
 import { SCHEMES, TRIAD, type EsotericData } from "../../modules/esoteric/index";
 import type { ContentMap } from "../content";
-import { buildSynthesis } from "../esotericSynthesis";
+import { buildSynthesis, type SynthesisBlock } from "../esotericSynthesis";
 import { Wheel } from "../charts/Wheel";
 import { Explanation } from "../Explanation";
+import { Lines } from "../Lines";
+import { LEVELS, setLevel, useLevel } from "../readingLevel";
 
 const GLYPH: Readonly<Record<EsotericBody, string>> = {
   sun: "太", moon: "月", mercury: "水", venus: "金", mars: "火", jupiter: "木", saturn: "土", uranus: "天", neptune: "海", pluto: "冥", earth: "地", vulcan: "ヴ",
@@ -15,54 +17,130 @@ const GLYPH: Readonly<Record<EsotericBody, string>> = {
 const ARTICLE_COUNT = 8;
 const SHORT = { asc: "ASC", sun: "太陽", moon: "月" } as const;
 
+/** くわしさの切り替え。秘教占星術の文章全体に効く */
+export function LevelSwitch() {
+  const level = useLevel();
+  return (
+    <div class="level-switch">
+      <p class="level-title" id="level-title">あなたに合う説明を選んでください</p>
+      <div class="scheme-switch" role="group" aria-labelledby="level-title">
+        {LEVELS.map((l) => (
+          <button key={l.id} type="button" class="scheme-btn" aria-pressed={level === l.id} onClick={() => setLevel(l.id)}>{l.label}</button>
+        ))}
+      </div>
+      <p class="note" aria-live="polite">{LEVELS.find((l) => l.id === level)!.note}</p>
+    </div>
+  );
+}
+
+const SCHEME_WHO: Readonly<Partial<Record<RulerScheme, string>>> = { orthodox: "一般の人", esoteric: "弟子・イニシエート" };
+const SCHEME_TEXT: Readonly<Partial<Record<RulerScheme, string>>> = {
+  orthodox: "ふだんの自分を動かす星です。性格や行動に表れます。西洋占星術で使う支配星とほぼ同じです。",
+  esoteric: "魂を導く星です。自分のためだけでなく、人のために生きたいと思い始めると強く働きます。",
+};
+
+/** 2つの支配星が何かの説明。本人の ASC の支配星も示す */
+function RulerGuide({ data, content }: { data: EsotericData; content: ContentMap }) {
+  const asc = data.points.asc;
+  const same = asc && asc.rulers.orthodox === asc.rulers.esoteric;
+  const power = (s: RulerScheme): string => {
+    if (!asc) return "";
+    const text = content.get(`eso.planet.${asc.rulers[s]}`)?.phrases?.[s === "esoteric" ? "soulPower" : "everydayPower"]?.text;
+    return text ? `${text}力` : "";
+  };
+  return (
+    <div class="ruler-guide">
+      <h3>支配星とは</h3>
+      <Lines text="12の星座には、それぞれを受け持つ星があります。この星を「支配星」と呼びます。秘教占星術では、支配星が2種類あります。" />
+      <div class="syn-row">
+        {SCHEMES.map((s) => (
+          <div key={s} class={s === "esoteric" ? "syn-block strong" : "syn-block box"}>
+            <p class="syn-label">{RULER_LABELS[s]}（{SCHEME_WHO[s]}）</p>
+            {asc && <p class="syn-catch">あなたの場合：{BODY_LABELS[asc.rulers[s]]}{power(s) && <small>{power(s)}</small>}</p>}
+            <Lines text={SCHEME_TEXT[s]!} />
+          </div>
+        ))}
+      </div>
+      {same && <Lines text={`あなたのASCは${asc.position.sign}なので、どちらも${BODY_LABELS[asc.rulers.esoteric]}です。星は同じでも、力の使い道が変わります。`} />}
+      <dl class="table ruler-who">
+        <dt>一般の人</dt><dd>自分や家族の幸せを中心に生きている人</dd>
+        <dt>弟子</dt><dd>魂に目覚め、人のために生きようとし始めた人</dd>
+        <dt>イニシエート</dt><dd>大きな目覚めを経て、魂として生きる人</dd>
+      </dl>
+      <Lines text="どちらが当てはまるか迷ったら、両方を読み比べてみてください。" />
+    </div>
+  );
+}
+
 export function EsotericChart({ data, content }: { data: EsotericData; content: ContentMap }) {
   const [scheme, setScheme] = useState<RulerScheme>("esoteric");
   const [selected, setSelected] = useState<EsotericBody | null>(null);
   const ruler = data.points.asc?.rulers[scheme];
+  const legend = !ruler
+    ? ["生まれた場所がないため、牡羊座を左に置いています。"]
+    : ruler === "vulcan"
+      ? [`太い線がASCです。`, `${RULER_LABELS[scheme]}のヴァルカンは位置が分からないため、描いていません。`]
+      : [`太い線がASCです。`, `枠で囲んだ星が、ASCの${RULER_LABELS[scheme]}（${BODY_LABELS[ruler]}）です。`];
   return (
-    <>
-      {data.ascMissing && <p class="notice">出生地がないため、ASCとハウスを推測せずに保留しています。ASCと、その支配星に関わる項目は表示していません。</p>}
-      <section class="card" aria-labelledby="eso-chart-title">
-        <h2 id="eso-chart-title">チャート</h2>
-        <div class="scheme-switch" role="group" aria-label="支配星の表">
+    <section class="card" aria-labelledby="eso-chart-title">
+      <h2 id="eso-chart-title">チャート</h2>
+      <RulerGuide data={data} content={content} />
+      <h3>あなたのチャート</h3>
+      {data.points.asc && (
+        <div class="scheme-switch" role="group" aria-label="支配星の種類">
           {SCHEMES.map((s) => (
             <button key={s} type="button" class="scheme-btn" aria-pressed={scheme === s} onClick={() => setScheme(s)}>{RULER_LABELS[s]}</button>
           ))}
         </div>
-        <ChartWheel data={data} scheme={scheme} selected={selected} onSelect={setSelected} />
-        <p class="note chart-legend">
-          {ruler
-            ? ruler === "vulcan"
-              ? <>太い線がASCです。ASCの{RULER_LABELS[scheme]}はヴァルカンで、位置算出対象外のためチャートには描いていません。</>
-              : <>太い線がASCです。ASCの{RULER_LABELS[scheme]}({BODY_LABELS[ruler]})を枠で囲み、ASCとの関係を点線で示しています。</>
-            : "ASCは保留しているため、牡羊座0°を左に置いています。"}
-          地は地球の象徴的位置(太陽の反対側)です。ヴァルカンは位置算出対象外のため描いていません。天体を選ぶと、3つの表での支配関係を確認できます。
-        </p>
-        {selected && <BodyPanel data={data} body={selected} content={content} />}
-        <RulerTable data={data} scheme={scheme} />
-      </section>
-    </>
+      )}
+      <ChartWheel data={data} scheme={scheme} selected={selected} onSelect={setSelected} />
+      <div class="note chart-legend"><Lines text={[...legend, "「地」は地球で、太陽の正反対に置いています。", "星を押すと、その星の説明が出ます。"]} /></div>
+      {selected && <BodyPanel data={data} body={selected} content={content} />}
+      <RulerTable data={data} scheme={scheme} />
+    </section>
   );
 }
 
 export function EsotericSynthesisCard({ data, content }: { data: EsotericData; content: ContentMap }) {
-  const sections = buildSynthesis(data, content);
+  const level = useLevel();
+  const sections = buildSynthesis(data, content, level);
   return (
     <section class="card synthesis-card" aria-labelledby="eso-synthesis-title">
       <h2 id="eso-synthesis-title">総合的な読み解き</h2>
-      <p class="note">配置の組み合わせから組み立てた読み解きです。<span class="basis source">原典</span>はベイリー『秘教占星学』の説明に基づく部分、<span class="basis synthesis">独自の考察</span>は複数の配置を統合したこのサイトの考察です。断定ではなく、観照の手がかりとしてお読みください。</p>
+      <LevelSwitch />
+      {data.ascMissing && <p class="notice">出生地がないため、ASCとハウスは表示していません。出生地を入れると、魂の目的まで読めます。</p>}
       {sections.map((s) => (
         <section key={s.heading} class="synthesis-section">
           <h3>{s.heading}</h3>
-          {s.paragraphs.map((p, i) => (
-            <p key={i}>
-              {p.text} <span class={`basis ${p.basis}`}>{p.basis === "source" ? "原典" : "独自の考察"}</span>
-              {p.refs.length ? <small class="refs">根拠: {p.refs.join("、")}</small> : null}
-            </p>
-          ))}
+          {rows(s.blocks).map((row, i) => row.length > 1
+            ? <div key={i} class={`syn-row${row.length === 3 ? " three" : ""}`}>{row.map((b, j) => <Block key={j} block={b} />)}</div>
+            : <Block key={i} block={row[0]!} />)}
         </section>
       ))}
     </section>
+  );
+}
+
+/** 横に並べる枠をまとめる */
+function rows(blocks: readonly SynthesisBlock[]): SynthesisBlock[][] {
+  const out: SynthesisBlock[][] = [];
+  for (const b of blocks) {
+    const last = out[out.length - 1];
+    if (b.row && last?.[0]?.row === b.row) last.push(b);
+    else out.push([b]);
+  }
+  return out;
+}
+
+function Block({ block: b }: { block: SynthesisBlock }) {
+  if (b.kind === "plain") return <Lines text={b.lines} />;
+  if (b.kind === "questions") return <ol class="syn-questions">{b.lines.map((x, i) => <li key={i}>{x}</li>)}</ol>;
+  return (
+    <div class={`syn-block ${b.kind}`}>
+      {b.label && <p class="syn-label">{b.label}</p>}
+      {b.catch && <p class="syn-catch">{b.catch}</p>}
+      {b.lines.length > 0 && <Lines text={b.lines} />}
+    </div>
   );
 }
 
@@ -88,7 +166,7 @@ function RulerTable({ data, scheme }: { data: EsotericData; scheme: RulerScheme 
   return (
     <div class="table-scroll">
       <table>
-        <caption class="sr-note">ASC・太陽・月の星座と3つの支配星</caption>
+        <caption class="sr-note">ASC・太陽・月の星座と2つの支配星</caption>
         <thead><tr><th>項目</th><th>星座</th>{SCHEMES.map((s) => <th key={s} aria-current={s === scheme ? "true" : undefined}>{RULER_LABELS[s]}</th>)}<th>十字</th></tr></thead>
         <tbody>
           {TRIAD.map((id) => {

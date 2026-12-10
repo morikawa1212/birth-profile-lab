@@ -34,7 +34,7 @@ export function contentHeading(key: string): string {
       if (p[1] === "cross") return { mutable: "柔軟十字", fixed: "不動十字", cardinal: "活動十字" }[p[2]!] ?? key;
       if (p[1] === "ray") return `第${p[2]}光線`;
       if (p[1] === "planet") return `${ESO_BODY[p[2]!] ?? p[2]}(秘教占星術)`;
-      if (p[1] === "ruler") return { orthodox: "通常の支配星", esoteric: "秘教的支配星", hierarchical: "ハイアラーキの支配星" }[p[2]!] ?? key;
+      if (p[1] === "ruler") return { orthodox: "通常の支配星", esoteric: "秘教的支配星" }[p[2]!] ?? key;
       if (p[1] === "article") return `秘教占星術を学ぶ ${p[2]}`;
       return key;
     case "num":
@@ -56,7 +56,7 @@ const SETTING_VALUES: Readonly<Record<string, string>> = {
   solar_longitude_minus_88_degrees: "太陽黄経が88度前の時点", "11_spheres": "11スフィア",
   placidus: "プラシーダス", ecliptic_longitude_between_cusps: "黄経とカスプの比較", uniform_orb: "全アスペクト共通",
   Lahiri: "ラヒリ", whole_sign: "ホールサイン", mean: "平均ノード", D1_and_moon_nakshatra: "D1と月のナクシャトラ",
-  western_shared: "西洋占星術の計算を共有", bailey_tabulation_vi: "ベイリー『秘教占星学』表VI(通常・秘教・ハイアラーキ)",
+  western_shared: "西洋占星術の計算を共有", bailey_tabulation_vi: "ベイリー『秘教占星学』表VI(通常・秘教)",
   bailey_planets_and_constellations: "惑星の光線と、星座を通じて働く光線を区別", sun_plus_180: "太陽黄経 + 180°(象徴的位置)",
   not_calculated: "位置算出対象外",
   all_digits_preserve_11_22_33: "生年月日の全桁を足し、11・22・33が出たら止める", day_digits_preserve_11_22: "生まれた日を1桁になるまで足し、11・22は止める", gregorian_local_date: "出生地の現地の暦日",

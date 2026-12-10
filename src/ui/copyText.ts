@@ -6,6 +6,7 @@ import type { GeneKeysData } from "../modules/gene_keys/index";
 import type { NumerologyData } from "../modules/numerology/index";
 import { buildSynthesis, synthesisText } from "./esotericSynthesis";
 import type { ContentMap } from "./content";
+import { levelText, readLevel, type Level } from "./readingLevel";
 import { activationLinesText, sphereLineNote } from "./geneKeysLines";
 import { contentHeading, GROUP_LABELS, MISSING_LABELS, MODULE_LABELS, MODULE_ORDER, settingRows, SUMMARY_ITEMS } from "./labels";
 
@@ -27,10 +28,11 @@ function birthText({ birth, time, placeLabel }: BirthSummary): string {
 /** 一覧に添える短い解説。秘教占星術の ASC・太陽・月は、星座の解説のうち役割に合う句を使う */
 export function itemSummary(moduleId: string, item: ResultItem, content: ContentMap): string | undefined {
   if (moduleId === "esoteric" && (item.id === "asc" || item.id === "sun" || item.id === "moon")) {
-    const role = { asc: "ascSoul", sun: "sunPersonality", moon: "moonPast" }[item.id];
+    const [key, old, label] = { asc: ["goal", "ascSoul", "目的地"], sun: ["tool", "sunPersonality", "持っている道具"], moon: ["luggage", "moonPast", "背負ってきた荷物"] }[item.id] as [string, string, string];
     const sign = item.contentKeys.find((k) => k.startsWith("eso.sign."));
-    const text = sign ? content.get(sign)?.phrases?.[role]?.text : undefined;
-    if (text) return text;
+    const phrases = sign ? content.get(sign)?.phrases : undefined;
+    if (phrases?.[key]?.text) return `${label}: ${phrases[key].text}`;
+    if (phrases?.[old]?.text) return phrases[old].text;
   }
   return item.contentKeys.map((k) => content.get(k)?.summary).find(Boolean);
 }
@@ -52,22 +54,31 @@ export interface TextOptions {
   brief?: boolean;
   /** brief のとき、主要な項目に絞る(全体のプロンプト)。false ならその体系の項目を広めに残す */
   summaryOnly?: boolean;
+  /** 秘教占星術のくわしさ。省くと、プロンプト用(compact)は詳しい人向け、それ以外は画面で選んだもの */
+  level?: Level;
 }
+
+const levelOf = (o: TextOptions): Level => o.level ?? (o.compact ? "expert" : readLevel());
 
 /** 体系で使われた解説を、重複を除いて出現順にまとめる */
 function explanationText(m: ModuleResult, content: ContentMap, options: TextOptions): string[] {
   // プロンプト用では、鍵の解説全文と秘教占星術の解説ページ(長い本文)を省く。秘教占星術は総合的な読み解きを残す
   const keys = [...new Set(m.items.flatMap((i) => i.contentKeys))].filter((k) => !(options.compact && (k.startsWith("gk.key.") || k.startsWith("eso."))));
-  const blocks = explanationBlocks(keys, content);
+  const blocks = explanationBlocks(keys, content, levelOf(options));
   return blocks.length ? ["", "〈解説〉", blocks.join("\n\n")] : [];
 }
 
 /** 解説を「◇ 見出し」ごとの文章にまとめる */
-function explanationBlocks(keys: readonly string[], content: ContentMap): string[] {
+function explanationBlocks(keys: readonly string[], content: ContentMap, level: Level = "expert"): string[] {
   const blocks: string[] = [];
   for (const key of keys) {
     const r = content.get(key);
     if (!r?.body) continue;
+    const short = levelText(r, level);
+    if (short) {
+      blocks.push(`◇ ${r.title ?? contentHeading(key)}\n${short}`);
+      continue;
+    }
     const parts = [`◇ ${r.title ?? contentHeading(key)}`, r.body];
     if (r.attributes?.length) parts.push(r.attributes.map((a) => `${a.name}: ${a.value}`).join("\n"));
     for (const x of r.sections ?? []) parts.push(`${x.heading}\n${x.body}`);
@@ -101,7 +112,7 @@ export function moduleText(m: ModuleResult, content: ContentMap, options: TextOp
     lines.push(`計算の過程: ${n.digits.join(" + ")} = ${n.sumTrace.join(" → ")}`);
   }
   if (m.moduleId === "esoteric" && m.data) {
-    lines.push("", "〈総合的な読み解き〉", synthesisText(buildSynthesis(m.data as EsotericData, content)));
+    lines.push("", "〈総合的な読み解き〉", synthesisText(buildSynthesis(m.data as EsotericData, content, levelOf(options))));
   }
   lines.push(`計算方法: ${settingRows(m.settings).map(([k, v]) => `${k} ${v}`).join("、")}`);
   lines.push(...explanationText(m, content, options));

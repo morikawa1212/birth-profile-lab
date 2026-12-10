@@ -1,196 +1,316 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // 秘教占星術の総合的な読み解き。配置の組み合わせに応じたルールで文を組み立てる。
-// 原典に基づく説明(source)と、複数の配置を統合したこのサイトの考察(synthesis)を段落ごとに分ける。
+// くわしさ(初めての人・少し知っている人・詳しい人)で文章を変える。文は一文ずつ行を分ける。
 // 魂やパーソナリティの光線、意識の段階、魂の年齢は判定しない。
-import { BODY_LABELS, CROSS_LABELS, RAY_NAMES, RULER_LABELS, type EsotericBody, type RayNumber } from "../modules/esoteric/data";
-import { ASPECT_LABEL, type EsotericData, type TriadPoint } from "../modules/esoteric/index";
+import { formatDegree } from "../core/zodiac";
+import { BODY_LABELS, CROSS_LABELS, RAY_NAMES, type EsotericBody, type RayNumber } from "../modules/esoteric/data";
+import { ASPECT_LABEL, type EsotericBodyInfo, type EsotericData, type TriadPoint } from "../modules/esoteric/index";
 import type { ContentMap } from "./content";
+import { sentences, type Level } from "./readingLevel";
 
-export type Basis = "source" | "synthesis";
-export interface SynthesisParagraph { text: string; basis: Basis; refs: readonly string[] }
-export interface SynthesisSection { heading: string; paragraphs: readonly SynthesisParagraph[] }
+export interface SynthesisBlock {
+  /** plain: 文だけ / box: 枠 / strong: 強調する枠 / questions: 番号つきの問い */
+  kind: "plain" | "box" | "strong" | "questions";
+  /** 同じ値が続く枠は横に並べる */
+  row?: string;
+  label?: string;
+  catch?: string;
+  lines: readonly string[];
+}
+export interface SynthesisSection { heading: string; blocks: readonly SynthesisBlock[] }
 
-export const SYNTHESIS_HEADINGS = [
-  "魂が発達させようとする資質",
-  "現在のパーソナリティとの関係",
-  "過去の条件づけと向き合うテーマ",
-  "秘教的支配星が示す成長の方向性",
-  "七光線の観点からの考察",
-  "他者や集団への奉仕の可能性",
-  "日常で意識するとよいこと",
-] as const;
-
-/** ハウスの領域(一般的な西洋占星術の読み方) */
-const HOUSE_FIELD: Readonly<Record<number, string>> = {
-  1: "自分自身の表し方", 2: "お金や持ちもの、価値観", 3: "学びや身近な人との対話", 4: "家庭や心の拠りどころ",
-  5: "創造や自己表現", 6: "日々の仕事や暮らしの習慣", 7: "パートナーや一対一の関係", 8: "深い結びつきや分かち合うもの",
-  9: "探求や理想、遠くへの広がり", 10: "社会での役割や仕事", 11: "仲間や集団、将来の展望", 12: "内面の世界や、目に見えないところでの働き",
+/** ハウスの場面。「〜の中で」に続く形 */
+const HOUSE_SCENE: Readonly<Record<number, string>> = {
+  1: "自分を前に出す場面", 2: "お金や価値観に関わる場面", 3: "学びや身近な人との会話", 4: "家庭や心の拠りどころ",
+  5: "創作や自己表現", 6: "毎日の仕事や習慣", 7: "パートナーとの一対一の関係", 8: "人と深く分かち合う場面",
+  9: "学問や旅や理想の探求", 10: "社会での役割や仕事", 11: "仲間との活動", 12: "一人で内面に向かう時間",
 };
-/** 十字のテーマ。秘教占星学の説明の要約 */
-const CROSS_THEME: Readonly<Record<TriadPoint["cross"], string>> = {
-  mutable: "移り変わる状況の中で成長していく",
-  fixed: "揺るがない意図をもって魂の方向に気づいていく",
-  cardinal: "新しい始まりへ向かう",
+/** 原典で魂の面からの意味が確かめられたハウスだけ */
+const HOUSE_SOUL: Readonly<Record<number, string>> = {
+  1: "秘教文献では、第1ハウスを魂が姿を現す場所と読みます。",
+  2: "秘教文献では、第2ハウスをエネルギーの使い方を学ぶ場所と読みます。",
 };
-/** 光線の働きを短く。このサイトの考察 */
+/** 光線の働きを短く */
 const RAY_SHORT: Readonly<Record<RayNumber, string>> = {
-  1: "目的をはっきりさせ、新しく始める力", 2: "包み込む理解と、本質を見る目", 3: "考えを形にし、状況に適応する知性",
-  4: "葛藤の中から調和を生み出す力", 5: "正確に確かめ、理解の橋をかける知識", 6: "理想に向かうひたむきさと献身",
-  7: "秩序とリズムを通して理想を形にする力",
+  1: "目的をはっきりさせて新しく始める力", 2: "人を包み込み本質を見る力", 3: "考えを形にして状況に合わせる力",
+  4: "葛藤の中から調和を生み出す力", 5: "正確に確かめて理解する力", 6: "理想に向かってひたむきに進む力",
+  7: "秩序とリズムで理想を形にする力",
+};
+const CROSS_THEME: Readonly<Record<TriadPoint["cross"], string>> = {
+  mutable: "変わり続ける環境の中で経験を積む",
+  fixed: "揺るがない意志で魂の方向へ歩き続ける",
+  cardinal: "新しい世界へ踏み出す",
 };
 const ELEMENT = ["火", "地", "風", "水"] as const;
+const FRIENDLY = new Set(["conjunction", "sextile", "trine"]);
 
-type PhraseKey = "ascSoul" | "sunPersonality" | "moonPast" | "service";
+type SignKey = "tool" | "toolText" | "westSun" | "leave" | "goal" | "goalText" | "act" | "mission" | "westAsc" | "step" | "give" | "luggage" | "luggageText" | "release" | "same" | "manner" | "discipleRay";
 
-export function buildSynthesis(d: EsotericData, content: ContentMap): SynthesisSection[] {
-  const phrase = (sign: string, key: PhraseKey): { text: string; basis: Basis } | null => {
-    const r = content.get(`eso.sign.${sign}`)?.phrases?.[key];
-    return r?.text ? { text: r.text, basis: r.basis } : null;
-  };
-  const sign = (p: TriadPoint) => p.position.sign;
-  const house = (h: number | undefined) => (h ? `第${h}ハウス` : "");
-  const body = (b: EsotericBody) => BODY_LABELS[b];
-  const rays = (list: readonly RayNumber[]) => list.map((r) => `第${r}光線`).join("・");
-  const P = (text: string, basis: Basis, refs: readonly string[]): SynthesisParagraph => ({ text, basis, refs });
+/** 空の文を除き、長い文章は一文ずつに分ける */
+const L = (...parts: (string | false | null | undefined | 0)[]): string[] => parts.flatMap((p) => (p ? sentences(p) : []));
 
+export function buildSynthesis(d: EsotericData, content: ContentMap, level: Level): SynthesisSection[] {
+  const easy = level === "easy";
+  const expert = level === "expert";
   const asc = d.points.asc;
   const sun = d.points.sun!;
   const moon = d.points.moon!;
-  const sections: SynthesisParagraph[][] = SYNTHESIS_HEADINGS.map(() => []);
-  const [soul, personality, past, ruler, ray, service, daily] = sections as [SynthesisParagraph[], SynthesisParagraph[], SynthesisParagraph[], SynthesisParagraph[], SynthesisParagraph[], SynthesisParagraph[], SynthesisParagraph[]];
-  const ascRef = asc ? `ASC(${sign(asc)})` : "";
-  const sunRef = `太陽(${sign(sun)}${sun.house ? `・第${sun.house}ハウス` : ""})`;
-  const moonRef = `月(${sign(moon)}${moon.house ? `・第${moon.house}ハウス` : ""})`;
 
-  // 1. 魂が発達させようとする資質
-  if (asc) {
-    soul.push(P(`ASCは${sign(asc)}にあります。秘教占星学では、ASCを、この人生で意図された生き方や魂の当面の目的を示すものとしています。`, "source", [ascRef]));
-    const ph = phrase(asc.position.signId, "ascSoul");
-    if (ph) soul.push(P(`${sign(asc)}のASCからは、「${ph.text}」が、魂が育てようとする資質として考えられます。`, ph.basis, [ascRef]));
-    soul.push(P(`${sign(asc)}は${CROSS_LABELS[asc.cross]}の星座で、${CROSS_THEME[asc.cross]}というテーマと結びつけられています。ただし、十字は意識のあり方に関わるもので、この配置から段階を判断するものではありません。`, "source", [ascRef]));
-    soul.push(P("ASCは最も重要な手がかりですが、これだけで魂の全体像が決まるわけではありません。太陽や月、支配星との関係とあわせて眺めてみてください。", "synthesis", [ascRef]));
-  } else {
-    soul.push(P("出生地がないため、ASCを推測せずに保留しています。魂の方向性は、ASCが分かると読み解けます。ここでは、太陽と月を中心に眺めてください。", "synthesis", []));
-  }
+  const phrase = (p: TriadPoint | undefined, key: SignKey): string => (p ? content.get(`eso.sign.${p.position.signId}`)?.phrases?.[key]?.text ?? "" : "");
+  const signPhrase = (signId: string, key: SignKey): string => content.get(`eso.sign.${signId}`)?.phrases?.[key]?.text ?? "";
+  const power = (b: EsotericBody, key: "everydayPower" | "soulPower"): string => content.get(`eso.planet.${b}`)?.phrases?.[key]?.text ?? "";
+  const body = (b: EsotericBody) => BODY_LABELS[b];
+  const q = (text: string) => `「${text}」`;
 
-  // 2. 現在のパーソナリティとの関係
-  personality.push(P(`太陽は${sign(sun)}${sun.house ? `の第${sun.house}ハウス` : ""}にあります。秘教占星学では、太陽星座を、これまでに積み重ねてきたものの総まとめとして、パーソナリティを治めるものとしています。`, "source", [sunRef]));
-  const sunPh = phrase(sun.position.signId, "sunPersonality");
-  if (sunPh) personality.push(P(`${sign(sun)}の太陽からは、「${sunPh.text}」が、すでに培われてきた資質として考えられます。`, sunPh.basis, [sunRef]));
+  const place = (p: { position: TriadPoint["position"]; house?: number }, house = true): string =>
+    easy ? p.position.sign
+      : `${p.position.sign}${expert ? ` ${formatDegree(p.position.degreeInSign)}` : ""}${house && p.house ? ` 第${p.house}ハウス` : ""}`;
+  const placeOf = (b: EsotericBodyInfo): string => (b.placement.status === "not_calculated" ? "" : place(b.placement));
+  const houseOfBody = (b: EsotericBodyInfo): number | undefined => (b.placement.status === "not_calculated" ? undefined : b.placement.house);
+
   const sunRuler = d.bodies[sun.rulers.orthodox];
-  const sunRulerPos = sunRuler.placement.status === "not_calculated" ? "" : `${sunRuler.placement.position.sign}${sunRuler.placement.house ? `の第${sunRuler.placement.house}ハウス` : ""}にあります`;
-  personality.push(P(`太陽星座の通常の支配星は${body(sun.rulers.orthodox)}(第${sunRuler.ray}光線)${sunRulerPos ? `で、${sunRulerPos}` : "です"}。`, "source", [sunRef, `${body(sun.rulers.orthodox)}`]));
-  if (asc) {
+  const link = d.ascRulers.find((x) => x.scheme === "esoteric");
+  const ascRuler = link ? d.bodies[link.body] : undefined;
+
+  const sections: SynthesisSection[] = [];
+  const add = (heading: string, blocks: readonly (SynthesisBlock | null | false | undefined | "")[]) => {
+    const list = blocks.filter((b): b is SynthesisBlock => !!b && (b.lines.length > 0 || !!b.catch));
+    if (list.length) sections.push({ heading, blocks: list });
+  };
+
+  // ---- 1. 旅の地図 ----
+  const tool = phrase(sun, "tool");
+  const luggage = phrase(moon, "luggage");
+  const goal = phrase(asc, "goal");
+  add("あなたの人生を旅にたとえると", [
+    {
+      kind: "plain",
+      lines: L(
+        "西洋占星術は「私はどんな人か」を教えてくれます。",
+        "秘教占星術は「私は何のために生まれてきたのか」を教えてくれます。",
+        easy && "見るのは、月・太陽・ASC（アセンダント）の3つです。",
+        easy && "ASCは、生まれた瞬間に東の空から昇ってきた星座です。",
+        expert && "『秘教占星学』では、月は過ぎ去ったもの、太陽は今のパーソナリティ、ASCは魂の目的を示します。",
+      ),
+    },
+    { kind: "box", row: "map", label: `背負ってきた荷物（月 ${place(moon)}）`, catch: luggage, lines: L(easy ? "昔は役に立ったけれど、今は重くなっている癖です。" : phrase(moon, "luggageText")) },
+    { kind: "box", row: "map", label: `今持っている道具（太陽 ${place(sun)}）`, catch: tool, lines: L(easy ? "もう使い慣れていて、楽に出せる力です。" : phrase(sun, "toolText")) },
+    asc
+      ? { kind: "strong", row: "map", label: `これから向かう目的地（ASC ${place(asc, false)}）`, catch: goal, lines: L(easy ? "あなたの魂が、今回の人生で目指していることです。" : phrase(asc, "goalText")) }
+      : { kind: "strong", row: "map", label: "これから向かう目的地（ASC）", catch: "まだ分かりません", lines: ["ASCを知るには、生まれた場所が必要です。"] },
+    tool && {
+      kind: "plain",
+      lines: asc && goal
+        ? L(`あなたは${q(tool)}という道具を持って旅をしています。`, luggage && `途中で下ろしたい荷物は${q(luggage)}です。`, `目的地は${q(goal)}ことです。`)
+        : L(`あなたは${q(tool)}という道具を持って旅をしています。`, luggage && `途中で下ろしたい荷物は${q(luggage)}です。`),
+    },
+  ]);
+
+  // ---- 2. 西洋占星術との読み比べ ----
+  const westSun = phrase(sun, "westSun");
+  const mission = phrase(asc, "mission");
+  add("西洋占星術と秘教占星術で読み比べると", [
+    westSun && { kind: "box", row: "compare", label: "西洋占星術で読むと", catch: asc ? `${phrase(asc, "westAsc")}、${westSun}` : westSun, lines: [asc ? `太陽の${sun.position.sign}とASCの${asc.position.sign}から、性格を読みます。` : `太陽の${sun.position.sign}から、性格を読みます。`] },
+    asc
+      ? mission && { kind: "strong", row: "compare", label: "秘教占星術で読むと", catch: `${mission}に来た人`, lines: [easy || !ascRuler ? `ASCの${asc.position.sign}から、生まれてきた目的を読みます。` : `ASCの${asc.position.sign}と秘教的支配星の${body(ascRuler.body)}から、魂の目的を読みます。`] }
+      : westSun && { kind: "box", row: "compare", label: "秘教占星術で読むと", catch: "生まれた場所を入れると読めます", lines: ["秘教占星術では、ASCが主役になるためです。"] },
+    asc && mission && { kind: "plain", lines: ["持っている星は同じです。", "変わったのは、星を見る角度です。"] },
+  ]);
+
+  // ---- 3. 二枚を重ねる ----
+  const r1 = sunRuler.body;
+  const r1Power = power(r1, "everydayPower");
+  const manner1 = sunRuler.placement.status === "not_calculated" ? "" : signPhrase(sunRuler.placement.position.signId, "manner");
+  const h1 = houseOfBody(sunRuler);
+  const sheet1: SynthesisBlock = easy
+    ? {
+        kind: "box", row: "sheets", label: `1枚目：ふだんの自分（太陽 ${sun.position.sign}）`, catch: tool,
+        lines: L(phrase(sun, "toolText"), `ふだんのあなたを動かしている星は${body(r1)}です。`, r1Power && `${body(r1)}は、${r1Power}力をくれます。`),
+      }
+    : {
+        kind: "box", row: "sheets", label: "1枚目：太陽と通常の支配星", catch: r1 === "sun" ? `太陽 ${place(sun)}` : `太陽 ${place(sun)} ＋ ${body(r1)} ${placeOf(sunRuler)}`,
+        lines: L(
+          tool && `太陽の${sun.position.sign}は${q(tool)}を表します。`,
+          sun.house && r1 === "sun" && `その力は、${HOUSE_SCENE[sun.house]}の中で出やすくなります。`,
+          r1 === "sun" ? `${sun.position.sign}の通常の支配星は、太陽自身です。` : `${sun.position.sign}の通常の支配星は${body(r1)}です。`,
+          r1Power && (r1 === "sun" ? `${r1Power}力が、ふだんのあなたを動かしています。` : `${r1Power}力が${manner1 ? `、${manner1}` : ""}働きます。`),
+          r1 !== "sun" && h1 && `その力は、${HOUSE_SCENE[h1]}の中で出やすくなります。`,
+          expert && `${body(r1)}が伝えるのは第${sunRuler.ray}光線（${RAY_NAMES[sunRuler.ray]}）です。`,
+        ),
+      };
+
+  let sheet2: SynthesisBlock | null = null;
+  const fits: string[] = [];
+  const gaps: string[] = [];
+  if (asc && ascRuler && link) {
+    const r2 = ascRuler.body;
+    const r2Power = power(r2, "soulPower");
+    const h2 = houseOfBody(ascRuler);
+    const manner2 = ascRuler.placement.status === "not_calculated" ? "" : signPhrase(ascRuler.placement.position.signId, "manner");
+    const special = r2 === "vulcan"
+      ? (easy ? "ヴァルカンは、まだ天文学では見つかっていない星です。" : "ヴァルカンは位置が分からないため、星座とハウスは読みません。")
+      : r2 === "moon"
+        ? (easy ? "" : "乙女座を治める月は、奥にあるヴァルカンの力を隠しているとされます。荷物としての月とは分けて読みます。")
+        : r2 === "earth"
+          ? (easy ? "" : "地球は、太陽の正反対の位置に置いて読みます。")
+          : "";
+    const nearest = expert && r2 !== "vulcan" ? [...ascRuler.aspects].filter((a) => a.other !== r1 && a.other !== r2).sort((a, b) => a.orb - b.orb)[0] : undefined;
+    sheet2 = easy
+      ? {
+          kind: "strong", row: "sheets", label: `2枚目：魂の自分（ASC ${asc.position.sign}）`, catch: goal,
+          lines: L(phrase(asc, "goalText"), `あなたの魂を導いている星は${body(r2)}です。`, special, r2Power && `${body(r2)}は、${r2Power}力をくれます。`),
+        }
+      : {
+          kind: "strong", row: "sheets", label: "2枚目：ASCと秘教的支配星", catch: r2 === "vulcan" ? `ASC ${place(asc, false)} ＋ ヴァルカン` : `ASC ${place(asc, false)} ＋ ${body(r2)} ${placeOf(ascRuler)}`,
+          lines: L(
+            goal && `ASCの${asc.position.sign}は、${q(goal)}という目的を表します。`,
+            `${asc.position.sign}の秘教的支配星は${body(r2)}です。`,
+            special,
+            r2Power && `${r2Power}力が${manner2 ? `、${manner2}` : ""}働きます。`,
+            h2 && `その力は、${HOUSE_SCENE[h2]}の中で育ちます。`,
+            h2 && HOUSE_SOUL[h2],
+            link.toAsc?.aspect && (FRIENDLY.has(link.toAsc.aspect)
+              ? `${body(r2)}はASCと${ASPECT_LABEL[link.toAsc.aspect]}の角度にあり、魂の目的が表に出やすい配置です。`
+              : `${body(r2)}はASCと${ASPECT_LABEL[link.toAsc.aspect]}の角度にあり、努力するほど魂の目的が表に出てくる配置です。`),
+            expert && r1 !== r2 && `${body(r2)}が伝えるのは第${ascRuler.ray}光線（${RAY_NAMES[ascRuler.ray]}）です。`,
+            nearest && power(nearest.other as EsotericBody, "everydayPower") && `${body(r2)}は${body(nearest.other as EsotericBody)}と${ASPECT_LABEL[nearest.aspect]}の角度にあります。`,
+            nearest && power(nearest.other as EsotericBody, "everydayPower") && `${power(nearest.other as EsotericBody, "everydayPower")}力が、${FRIENDLY.has(nearest.aspect) ? "魂の目的を後押しします。" : "魂の目的を試し、鍛えてくれます。"}`,
+          ),
+        };
+
+    // 合うところ・ずれるところ
+    const s = sun.position.sign;
+    const a = asc.position.sign;
     const diff = (sun.position.signIndex - asc.position.signIndex + 12) % 12;
-    const shared = sun.signRays.filter((r) => asc.signRays.includes(r));
-    let text: string;
-    if (diff === 0) text = `ASCと太陽が同じ${sign(sun)}にあります。培われてきたパーソナリティと魂の方向が同じ星座で重なるため、すでにある資質を、より広い目的のために使い直していくことがテーマになると考えられます。`;
-    else if (diff === 6) text = `ASCと太陽は向かい合う星座(${sign(asc)}と${sign(sun)})です。パーソナリティの資質と魂の方向が対極にあるため、両者の釣り合いをとりながら統合していくことがテーマになると考えられます。`;
-    else if (asc.cross === sun.cross) text = `ASCと太陽は、どちらも${CROSS_LABELS[sun.cross]}の星座です。同じ十字の別の腕として、性質は異なりながらも、似たテーマを別の角度から扱っていると見ることができます。`;
-    else if (diff % 4 === 0) text = `ASCと太陽は、同じ${ELEMENT[sun.position.signIndex % 4]}の星座どうしです。パーソナリティと魂の方向に自然に通い合う性質があり、無理なく統合へ向かいやすいと考えられます。`;
-    else text = `ASCの${sign(asc)}と太陽の${sign(sun)}は、異なる性質の星座です。違いがあるからこそ、パーソナリティの資質を魂の方向に向けて使い直していく余地があると考えられます。`;
-    personality.push(P(text, "synthesis", [ascRef, sunRef]));
-    if (shared.length && diff !== 0) personality.push(P(`ASCの星座と太陽の星座には、ともに${rays(shared)}が関わっています。この光線が、パーソナリティと魂の方向をつなぐ共通の性質として働くと考えられます。`, "synthesis", [ascRef, sunRef]));
-  }
-  if (sun.house) personality.push(P(`太陽が第${sun.house}ハウスにあることから、${HOUSE_FIELD[sun.house]}の領域で、パーソナリティの資質が表れやすいと考えられます。`, "synthesis", [sunRef]));
+    const el = (p: TriadPoint) => ELEMENT[p.position.signIndex % 4]!;
+    if (diff === 0) fits.push(`太陽もASCも${s}にあります。`, "今持っている道具で、そのまま目的地へ向かえます。", "変わるのは使い道です。自分のための力を、人のために使うようになります。");
+    else if (diff % 4 === 0) fits.push(`${s}と${a}は、同じ「${el(sun)}」の仲間の星座です。`, "得意なことが、そのまま目的地への追い風になります。");
+    else if (diff === 2 || diff === 10) fits.push(`${s}と${a}は、助け合いやすい星座です。`, "得意なことを少し広げるだけで、目的地に近づけます。");
+    else if (diff === 6) gaps.push(`${s}と${a}は、正反対の星座です。`, "どちらか一方だけでは前に進めません。", "二つの釣り合いを探すことが、あなたの旅になります。");
+    else if (diff % 3 === 0) gaps.push(`${s}と${a}は、進み方が大きく違う星座です。`, "慣れたやり方にこだわると、目的地が遠くなります。");
+    else gaps.push(`${s}と${a}は、性質がかなり違う星座です。`, "使い慣れた力を、初めての場面で使うことになります。");
+    if (expert && diff !== 0) (diff % 2 === 0 && diff !== 6 ? fits : gaps).push(`元素は${el(sun)}と${el(asc)}、十字は${CROSS_LABELS[sun.cross]}と${CROSS_LABELS[asc.cross]}です。`);
 
-  // 3. 過去の条件づけと向き合うテーマ
-  past.push(P(`月は${sign(moon)}${moon.house ? `の第${moon.house}ハウス` : ""}にあります。秘教占星学では、月を、過ぎ去ったものを示し、限界や現在の足かせを表すものとしています。`, "source", [moonRef]));
-  const moonPh = phrase(moon.position.signId, "moonPast");
-  if (moonPh) past.push(P(`${sign(moon)}の月からは、「${moonPh.text}」が、習慣として出やすいと考えられます。`, moonPh.basis, [moonRef]));
-  if (asc && moon.position.signId === asc.position.signId) past.push(P(`月とASCが同じ${sign(moon)}にあります。過去から持ち越した反応と、魂が育てようとする資質が同じ星座に表れるため、同じテーマが慣れた反応として出るときと、意識的な選択として出るときの違いに気づくことが助けになるでしょう。`, "synthesis", [moonRef, ascRef]));
-  if (moon.position.signId === sun.position.signId) past.push(P(`月と太陽が同じ${sign(moon)}にあります。培われてきた資質と習慣的な反応が近いため、得意なことほど無意識の反応になりやすい点に目を向けることが助けになるでしょう。`, "synthesis", [moonRef, sunRef]));
-  if (moon.house) past.push(P(`月が第${moon.house}ハウスにあることから、${HOUSE_FIELD[moon.house]}の場面で、慣れた反応が出やすいと考えられます。`, "synthesis", [moonRef]));
-  past.push(P("これらは欠点ではなく、気づくことで選び直せる反応として受けとめることが助けになるでしょう。", "synthesis", [moonRef]));
-
-  // 4. 秘教的支配星が示す成長の方向性
-  if (asc) {
-    const link = d.ascRulers.find((x) => x.scheme === "esoteric")!;
-    const r = d.bodies[link.body];
-    ruler.push(P(`${sign(asc)}の秘教的支配星は${body(r.body)}(第${r.ray}光線・${r.sacred ? "聖なる惑星" : "聖ならざる惑星"})です。秘教占星学では、ASCの星座を秘教的支配星とあわせて見ることで、魂の目的が示されるとしています。`, "source", [ascRef, `秘教的支配星(${body(r.body)})`]));
-    const pl = r.placement;
-    if (pl.status === "not_calculated") {
-      ruler.push(P("ヴァルカンは位置を算出していないため、星座とハウスからの読み解きは行いません。ヴァルカンが伝える第1光線の性質を、テーマとして参考にしてください。", "source", [`${body(r.body)}`]));
+    if (r1 === r2) {
+      fits.push(easy ? `1枚目も2枚目も、${body(r1)}が動かしています。` : `太陽の通常の支配星も、ASCの秘教的支配星も${body(r1)}です。`, "同じ力を、ふだんの自分のためにも魂のためにも使えます。");
     } else {
-      const rRef = `${body(r.body)}(${pl.position.sign}${pl.house ? `・第${pl.house}ハウス` : ""})`;
-      const derived = pl.status === "derived" ? "地球の位置は、太陽の反対側から導いた象徴的な位置です。" : "";
-      ruler.push(P(`${derived}${body(r.body)}は${pl.position.sign}${pl.house ? `の第${pl.house}ハウス` : ""}にあります。`, "source", [rRef]));
-      const ph = phrase(pl.position.signId, "ascSoul");
-      if (ph) ruler.push(P(`支配星が${pl.position.sign}にあることから、${pl.position.sign}の「${ph.text}」という性質が、ASCの方向を育てる助けになると考えられます。`, "synthesis", [ascRef, rRef]));
-      if (pl.house) ruler.push(P(`${HOUSE_FIELD[pl.house]}の領域が、魂の方向を育てる場の一つになると考えられます。`, "synthesis", [rRef]));
-      const aspects = [...r.aspects].sort((a, b) => a.orb - b.orb).slice(0, 3);
-      if (aspects.length) ruler.push(P(`${body(r.body)}は、${aspects.map((a) => `${BODY_LABELS[a.other as EsotericBody]}と${ASPECT_LABEL[a.aspect]}`).join("、")}の関係にあります。`, "source", [rRef]));
-      if (link.toAsc?.aspect) ruler.push(P(`${body(r.body)}はASCと${ASPECT_LABEL[link.toAsc.aspect]}の関係にあり、支配星とASCが直接結びついています。魂の方向が、${body(r.body)}の働きを通して表に出やすいと考えられます。`, "synthesis", [rRef, ascRef]));
+      const between = ascRuler.aspects.find((x) => x.other === r1)?.aspect ?? sunRuler.aspects.find((x) => x.other === r2)?.aspect;
+      if (between) {
+        const angle = easy ? `${body(r1)}と${body(r2)}は、${FRIENDLY.has(between) ? "仲のよい" : "張り合う"}位置にあります。` : `${body(r1)}と${body(r2)}は${ASPECT_LABEL[between]}の角度にあります。`;
+        if (FRIENDLY.has(between)) fits.push(angle, "ふだんの自分と魂が、手を組みやすい配置です。");
+        else gaps.push(angle, "ふだんの自分と魂が、引っ張り合いやすい配置です。");
+      }
+      if (!easy && sunRuler.ray === ascRuler.ray) fits.push(`${body(r1)}と${body(r2)}は、どちらも第${ascRuler.ray}光線を伝えています。`, "根っこにあるエネルギーは同じです。");
+      if (!easy && h1 && h1 === h2) fits.push(`${body(r1)}と${body(r2)}は、同じ第${h1}ハウスにあります。`, `${HOUSE_SCENE[h1]}が、二枚の図の交わる場所になります。`);
     }
-    const orth = asc.rulers.orthodox;
-    if (orth === link.body) {
-      ruler.push(P(`通常の支配星も${body(orth)}です。同じ天体がパーソナリティの次元と魂の次元の両方で働くため、${body(orth)}の使い方そのものが、日常の行動と魂の方向をつなぐ鍵になると考えられます。`, "synthesis", [ascRef]));
-    } else {
-      ruler.push(P(`通常の支配星は${body(orth)}(第${d.bodies[orth].ray}光線)です。日常のパーソナリティは${body(orth)}の働きで動きやすい一方、魂の方向は${body(link.body)}の働きを通して育つ、という違いとして見ることができます。`, "synthesis", [ascRef]));
-    }
-    ruler.push(P(`ハイアラーキの支配星は${body(asc.rulers.hierarchical)}です。`, "source", [ascRef]));
-    if ((asc.rulers.esoteric === "moon" || asc.rulers.hierarchical === "moon")) {
-      const scheme = asc.rulers.esoteric === "moon" ? "esoteric" : "hierarchical";
-      const note = asc.position.signId === "virgo"
-        ? "秘教占星学の乙女座の章では、秘教的支配星の月をヴァルカンと並べて示し、第4光線の月が第1光線の働きを表すとされています。"
-        : "秘教占星学では、水瓶座に関わる文脈で、月が天王星や海王星を覆うとされています。";
-      ruler.push(P(`ASCの${RULER_LABELS[scheme]}は月です。${note}ここでの月は、過去の条件づけとしての月とは別の文脈で扱われています。`, "source", [ascRef]));
-    }
-  } else {
-    ruler.push(P("出生地がないため、ASCとその秘教的支配星は保留しています。", "synthesis", []));
+  }
+  const leave = phrase(sun, "leave");
+  const act = phrase(asc, "act");
+  const same = phrase(sun, "same");
+  const sameSign = !!asc && asc.position.signId === sun.position.signId;
+  const task = !asc ? "" : sameSign ? same : leave && act ? `${leave}、${act}こと` : "";
+  add(easy ? "二枚の地図を重ねると、人生の課題が見えてくる" : "二枚のホロスコープを重ねて読む", [
+    {
+      kind: "plain",
+      lines: asc
+        ? L(easy ? "ふだんの自分の地図と、魂の地図を重ねてみます。" : "太陽の図はふだんの自分、ASCの図は魂の目的を表します。", easy ? "合うところは、あなたの強みになります。ずれるところは、今回の人生で取り組む課題になります。" : "二枚を重ねて、合うところとずれるところを見ます。")
+        : L("生まれた場所がないため、ここでは1枚目だけを読みます。"),
+    },
+    sheet1,
+    sheet2,
+    { kind: "box", row: "fit", label: "合うところ", lines: L(...fits) },
+    { kind: "box", row: "fit", label: "ずれるところ", lines: L(...gaps) },
+    task && {
+      kind: "strong", label: "今回の人生の課題", catch: task,
+      lines: L("今までの自分を捨てるのではありません。", tool && `${q(tool)}を、目的地へ向かうために使います。`),
+    },
+  ]);
+
+  // ---- 4. 荷物の下ろし方 ----
+  const moonAsc = !!asc && moon.position.signId === asc.position.signId;
+  const moonSun = moon.position.signId === sun.position.signId;
+  add("背負ってきた荷物の下ろし方", [
+    {
+      kind: "plain",
+      lines: L(
+        easy ? "月は、昔からの癖を表します。" : "秘教占星術の月は、過去から持ち越した癖を表します。",
+        easy ? phrase(moon, "luggageText") : moon.house && `月が第${moon.house}ハウスにあるため、${HOUSE_SCENE[moon.house]}の中で癖が出やすくなります。`,
+        moonAsc && `あなたの月とASCは、同じ${moon.position.sign}にあります。荷物と目的地が同じ星座です。無意識に出たときは癖になり、自分で選んで使うときは魂の力になります。`,
+        moonSun && `あなたの月と太陽は、同じ${moon.position.sign}にあります。得意なことほど、癖になりやすい配置です。`,
+        "昔のあなたを守ってくれた癖です。責めなくて大丈夫です。",
+        phrase(moon, "release"),
+      ),
+    },
+  ]);
+
+  // ---- 5. 七光線(少し知っている人・詳しい人) ----
+  if (!easy) {
+    const paths: [string, readonly RayNumber[]][] = [];
+    if (asc && ascRuler) paths.push([`ASCの${asc.position.sign}`, asc.signRays], [`秘教的支配星の${body(ascRuler.body)}`, [ascRuler.ray]]);
+    paths.push([`太陽の${sun.position.sign}`, sun.signRays], [`通常の支配星の${body(r1)}`, [sunRuler.ray]], [`月の${moon.position.sign}`, moon.signRays]);
+    const count = new Map<RayNumber, number>();
+    for (const [, list] of paths) for (const r of list) count.set(r, (count.get(r) ?? 0) + 1);
+    const max = Math.max(...count.values());
+    const lead = ascRuler?.ray ?? sunRuler.ray;
+    const top = max >= 2 ? [...count].filter(([, n]) => n === max).map(([r]) => r).sort() : [lead];
+    const theme = top.slice(0, 2).map((r) => `第${r}光線は${RAY_SHORT[r]}です。`);
+    add("七光線から見えるテーマ", [
+      {
+        kind: "plain",
+        lines: L(
+          "光線とは、宇宙から流れてくる7種類のエネルギーのことです。",
+          max >= 2 ? `あなたのチャートでくり返し現れるのは${top.slice(0, 2).map((r) => `第${r}光線`).join("と")}です。` : `魂の方向を読む鍵になるのは第${lead}光線です。`,
+          ...theme,
+          "これはチャートに流れているエネルギーです。あなた自身の魂の光線を決めるものではありません。",
+        ),
+      },
+      expert && { kind: "box", label: "光線の通り道", lines: paths.map(([label, list]) => `${label}：${list.map((r) => `第${r}光線（${RAY_NAMES[r]}）`).join("、")}`) },
+      expert && {
+        kind: "box", label: "十字から見た道",
+        lines: L(
+          asc && `ASCの${asc.position.sign}は${CROSS_LABELS[asc.cross]}の星座です。${CROSS_LABELS[asc.cross]}は「${CROSS_THEME[asc.cross]}」ことを表します。`,
+          (!asc || sun.cross !== asc.cross) && `太陽の${sun.position.sign}は${CROSS_LABELS[sun.cross]}の星座です。${CROSS_LABELS[sun.cross]}は「${CROSS_THEME[sun.cross]}」ことを表します。`,
+          phrase(asc, "discipleRay"),
+        ),
+      },
+    ]);
   }
 
-  // 5. 七光線の観点からの考察
-  const paths: [string, readonly RayNumber[], string][] = [];
-  if (asc) {
-    paths.push(["ASCの星座を通じて", asc.signRays, ascRef]);
-    paths.push(["ASCの秘教的支配星を通して", [d.bodies[asc.rulers.esoteric].ray], `秘教的支配星(${body(asc.rulers.esoteric)})`]);
-  }
-  paths.push(["太陽星座を通じて", sun.signRays, sunRef]);
-  paths.push(["太陽の通常の支配星を通して", [sunRuler.ray], `${body(sun.rulers.orthodox)}`]);
-  paths.push(["月星座を通じて", moon.signRays, moonRef]);
-  ray.push(P(paths.map(([label, list]) => `${label}${rays(list)}`).join("、") + "が関わっています。", "source", paths.map((x) => x[2])));
-  const count = new Map<RayNumber, number>();
-  for (const [, list] of paths) for (const r of new Set(list)) count.set(r, (count.get(r) ?? 0) + 1);
-  const max = Math.max(...count.values());
-  const top = [...count].filter(([, n]) => n === max && n >= 2).map(([r]) => r).sort();
-  if (top.length > 2) ray.push(P(`${rays(top)}が、それぞれ複数の経路で関わっています。特定の光線に偏るよりも、いくつかの光線の性質が幅広く組み合わさっていると見ることができます。`, "synthesis", paths.map((x) => x[2])));
-  else if (top.length) ray.push(P(`${rays(top)}が、複数の経路で重ねて関わっています。${top.map((r) => `第${r}光線(${RAY_NAMES[r]})の${RAY_SHORT[r]}`).join("、")}が、チャートの中でくり返し示されるテーマと考えられます。`, "synthesis", paths.filter((x) => x[1].some((r) => top.includes(r))).map((x) => x[2])));
-  if (asc && asc.signRays.includes(d.bodies[asc.rulers.esoteric].ray)) {
-    const r = d.bodies[asc.rulers.esoteric].ray;
-    ray.push(P(`ASCの星座を通る光線と、秘教的支配星の光線が、どちらも第${r}光線です。魂の方向について、同じ性質が二重に示されていると見ることができます。`, "synthesis", [ascRef]));
-  }
-  ray.push(P("これはチャートを通じて関係する光線です。本人の魂やパーソナリティの光線は、出生チャートだけでは決まらないため、ここでは判定していません。", "source", []));
+  // ---- 6. 人の役に立つかたち ----
+  const give = phrase(asc ?? sun, "give");
+  const h2 = ascRuler ? houseOfBody(ascRuler) : undefined;
+  add("人の役に立つかたち", [
+    give && {
+      kind: "plain",
+      lines: L(
+        asc ? "魂の目的は、人の役に立つことで形になります。" : "今持っている力は、人の役に立つことで輝きます。",
+        `たとえば、${give}ことです。`,
+        !easy && h2 && ascRuler && `秘教的支配星の${body(ascRuler.body)}は第${h2}ハウスにあるため、${HOUSE_SCENE[h2]}の中に機会があります。`,
+      ),
+    },
+  ]);
 
-  // 6. 他者や集団への奉仕の可能性
-  const base = asc ?? sun;
-  const servicePh = phrase(base.position.signId, "service");
-  if (servicePh) service.push(P(`${asc ? "ASC" : "太陽"}の${sign(base)}から考えられる奉仕のかたちとして、「${servicePh.text}」が挙げられます。`, servicePh.basis, [asc ? ascRef : sunRef]));
-  if (asc && sun.position.signId !== asc.position.signId) {
-    const sp = phrase(sun.position.signId, "service");
-    if (sp) service.push(P(`太陽の${sign(sun)}からは、「${sp.text}」も、パーソナリティの資質を生かした関わり方として考えられます。`, "synthesis", [sunRef]));
-  }
-  if (asc) {
-    const pl = d.bodies[asc.rulers.esoteric].placement;
-    if (pl.status !== "not_calculated" && pl.house) service.push(P(`秘教的支配星が第${pl.house}ハウスにあることから、${HOUSE_FIELD[pl.house]}の場が、他者との関わりを通して魂の方向を表す場になると考えられます。`, "synthesis", [`秘教的支配星(${body(asc.rulers.esoteric)})`]));
-  }
-  if (!service.length) service.push(P("奉仕の方向は、各星座の解説も参考にしてください。", "synthesis", []));
+  // ---- 7. 三つの問い ----
+  const step = phrase(asc, "step");
+  add("自分に問いかける三つの問い", [
+    tool && {
+      kind: "questions",
+      lines: asc && goal
+        ? [`${q(tool)}を、これまでどんな場面で使ってきましたか。`, `${q(goal)}という言葉のどこに心が動きますか。`, "1つ目の力を2つ目のために使うなら、最初の一歩は何ですか。"]
+        : [`${q(tool)}を、これまでどんな場面で使ってきましたか。`, ...(luggage ? [`${q(luggage)}が出るのは、どんなときですか。`] : []), "その力を誰かのために使うなら、最初の一歩は何ですか。"],
+    },
+    step && { kind: "box", label: "迷ったら、今日できること", lines: [`${step}。`] },
+  ]);
 
-  // 7. 日常で意識するとよいこと
-  daily.push(P(`${sign(moon)}の月らしい反応が出たときに、一呼吸おいて、それに気づいてみることが助けになるでしょう。`, "synthesis", [moonRef]));
-  daily.push(P(`${sign(sun)}の太陽の資質を、自分のためだけでなく、周りの人のためにも使ってみることが助けになるでしょう。`, "synthesis", [sunRef]));
-  if (asc) {
-    const r = d.bodies[asc.rulers.esoteric];
-    const where = r.placement.status !== "not_calculated" && r.placement.house ? `${HOUSE_FIELD[r.placement.house]}の場面で、` : "";
-    daily.push(P(`${where}秘教的支配星の${body(r.body)}が伝える第${r.ray}光線の${RAY_SHORT[r.ray]}を、小さく試してみることが助けになるでしょう。`, "synthesis", [`秘教的支配星(${body(r.body)})`]));
-    const q = content.get(`eso.sign.${asc.position.signId}`)?.questions?.[0];
-    if (q) daily.push(P(`持ち歩く問い: ${q}`, "synthesis", [ascRef]));
-  }
-
-  return SYNTHESIS_HEADINGS.map((heading, i) => ({ heading, paragraphs: sections[i]! }));
+  return sections;
 }
 
 export function synthesisText(sections: readonly SynthesisSection[]): string {
-  return sections.map((s) => [`◇ ${s.heading}`, ...s.paragraphs.map((p) => `${p.text}${p.basis === "synthesis" ? "〔独自の考察〕" : "〔原典〕"}${p.refs.length ? `(根拠: ${p.refs.join("、")})` : ""}`)].join("\n")).join("\n\n");
+  return sections.map((s) => [
+    `◇ ${s.heading}`,
+    ...s.blocks.flatMap((b) => [
+      ...(b.label || b.catch ? [[b.label ? `【${b.label}】` : "", b.catch ?? ""].join("")] : []),
+      ...(b.kind === "questions" ? b.lines.map((x, i) => `${i + 1}. ${x}`) : b.lines),
+    ]),
+  ].join("\n")).join("\n\n");
 }
-
