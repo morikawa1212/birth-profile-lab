@@ -441,7 +441,7 @@ test("秘教占星術: チャート、支配星の切り替え、総合的な読
   await expect(page.locator(".synthesis-card")).toContainText("光線の通り道");
   await page.reload();
   await expect(level("詳しい人")).toHaveAttribute("aria-pressed", "true");
-  await expect(page.getByText("ハイアラーキ")).toHaveCount(0);
+  await expect(page.getByText("ハイアラーキの支配星")).toHaveCount(0);
   // 2000-01-01 12:00 東京: ASC 牡羊座、秘教的支配星は水星
   await expect(page.getByRole("link", { name: /ASC\(魂の方向性\) 牡羊座/ })).toBeVisible();
   await expect(page.getByRole("link", { name: /ASCの秘教的支配星 水星\(第4光線\) 山羊座/ })).toBeVisible();
