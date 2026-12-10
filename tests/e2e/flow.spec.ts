@@ -800,9 +800,9 @@ test("どの体系でも総合的な読み解きが先頭にあり、くわし�
   await toResults(page, SYNTHETIC);
   const nav = page.getByRole("navigation", { name: "体系の切り替え" });
   const card = page.locator(".synthesis-card");
-  // 手元の配信物には解説データがないため、概要では読み解きのカードを出さない(見出しだけの空のカードにしない)
+  // 手元の配信物には解説データがないため、概要では読み解きのカードを出さない(見出しだけの空のカードにしない)。本番では出す
   await expect(page.getByRole("heading", { level: 2, name: "体系ごとの主な結果" })).toBeVisible();
-  await expect(card).toHaveCount(0);
+  await expect(card).toHaveCount(process.env.E2E_BASE ? 1 : 0);
   for (const [tab, easy, middle] of [
     ["西洋占星術", "まず見るのは、太陽・月・ASC（アセンダント）の3つです。", "太陽は生き方の中心、月は心の動き、ASCは人から見た印象を表します。"],
     ["インド占星術", "星座の区切り方が西洋と違うため、星座が一つ前にずれることがあります。", "実際の星の位置に合わせた黄道帯を使うため、西洋占星術と星座が変わることがあります。"],
