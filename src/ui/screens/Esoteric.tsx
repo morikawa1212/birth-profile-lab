@@ -5,33 +5,17 @@ import { SIGN_IDS, SIGNS } from "../../core/zodiac";
 import { BODY_LABELS, CROSS_LABELS, RAY_NAMES, RULER_LABELS, type EsotericBody, type RulerScheme } from "../../modules/esoteric/data";
 import { SCHEMES, TRIAD, type EsotericData } from "../../modules/esoteric/index";
 import type { ContentMap } from "../content";
-import { buildSynthesis, type SynthesisBlock } from "../esotericSynthesis";
+import { buildSynthesis } from "../esotericSynthesis";
 import { Wheel } from "../charts/Wheel";
 import { Explanation } from "../Explanation";
 import { Lines } from "../Lines";
-import { LEVELS, setLevel, useLevel } from "../readingLevel";
+import { SynthesisCard } from "./Synthesis";
 
 const GLYPH: Readonly<Record<EsotericBody, string>> = {
   sun: "太", moon: "月", mercury: "水", venus: "金", mars: "火", jupiter: "木", saturn: "土", uranus: "天", neptune: "海", pluto: "冥", earth: "地", vulcan: "ヴ",
 };
 const ARTICLE_COUNT = 8;
 const SHORT = { asc: "ASC", sun: "太陽", moon: "月" } as const;
-
-/** くわしさの切り替え。秘教占星術の文章全体に効く */
-export function LevelSwitch() {
-  const level = useLevel();
-  return (
-    <div class="level-switch">
-      <p class="level-title" id="level-title">あなたに合う説明を選んでください</p>
-      <div class="scheme-switch" role="group" aria-labelledby="level-title">
-        {LEVELS.map((l) => (
-          <button key={l.id} type="button" class="scheme-btn" aria-pressed={level === l.id} onClick={() => setLevel(l.id)}>{l.label}</button>
-        ))}
-      </div>
-      <p class="note" aria-live="polite">{LEVELS.find((l) => l.id === level)!.note}</p>
-    </div>
-  );
-}
 
 const SCHEME_WHO: Readonly<Partial<Record<RulerScheme, string>>> = { orthodox: "一般の人", esoteric: "弟子・イニシエート" };
 const SCHEME_TEXT: Readonly<Partial<Record<RulerScheme, string>>> = {
@@ -102,46 +86,8 @@ export function EsotericChart({ data, content }: { data: EsotericData; content: 
 }
 
 export function EsotericSynthesisCard({ data, content }: { data: EsotericData; content: ContentMap }) {
-  const level = useLevel();
-  const sections = buildSynthesis(data, content, level);
-  return (
-    <section class="card synthesis-card" aria-labelledby="eso-synthesis-title">
-      <h2 id="eso-synthesis-title">総合的な読み解き</h2>
-      <LevelSwitch />
-      {data.ascMissing && <p class="notice">出生地がないため、ASCとハウスは表示していません。出生地を入れると、魂の目的まで読めます。</p>}
-      {sections.map((s) => (
-        <section key={s.heading} class="synthesis-section">
-          <h3>{s.heading}</h3>
-          {rows(s.blocks).map((row, i) => row.length > 1
-            ? <div key={i} class={`syn-row${row.length === 3 ? " three" : ""}`}>{row.map((b, j) => <Block key={j} block={b} />)}</div>
-            : <Block key={i} block={row[0]!} />)}
-        </section>
-      ))}
-    </section>
-  );
-}
-
-/** 横に並べる枠をまとめる */
-function rows(blocks: readonly SynthesisBlock[]): SynthesisBlock[][] {
-  const out: SynthesisBlock[][] = [];
-  for (const b of blocks) {
-    const last = out[out.length - 1];
-    if (b.row && last?.[0]?.row === b.row) last.push(b);
-    else out.push([b]);
-  }
-  return out;
-}
-
-function Block({ block: b }: { block: SynthesisBlock }) {
-  if (b.kind === "plain") return <Lines text={b.lines} />;
-  if (b.kind === "questions") return <ol class="syn-questions">{b.lines.map((x, i) => <li key={i}>{x}</li>)}</ol>;
-  return (
-    <div class={`syn-block ${b.kind}`}>
-      {b.label && <p class="syn-label">{b.label}</p>}
-      {b.catch && <p class="syn-catch">{b.catch}</p>}
-      {b.lines.length > 0 && <Lines text={b.lines} />}
-    </div>
-  );
+  return <SynthesisCard id="eso" build={(level) => buildSynthesis(data, content, level)}
+    {...(data.ascMissing ? { notice: "出生地がないため、ASCとハウスは表示していません。出生地を入れると、魂の目的まで読めます。" } : {})} />;
 }
 
 function BodyPanel({ data, body, content }: { data: EsotericData; body: EsotericBody; content: ContentMap }) {

@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 import type { ComponentChildren } from "preact";
+import type { ResultItem } from "../../core/types";
 import type { CalcResult } from "../../engine/worker";
 import type { ContentMap, ContentRecord } from "../content";
 import { contentHeading, MODULE_LABELS } from "../labels";
@@ -10,7 +11,8 @@ import { itemText } from "../copyText";
 import { ExtLink } from "../ExtLink";
 import { Lines } from "../Lines";
 import { levelText, useLevel } from "../readingLevel";
-import { LevelSwitch } from "./Esoteric";
+import { LevelSwitch } from "./Synthesis";
+import { itemReading } from "../itemReading";
 import { buildSphereContemplationPrompt } from "../prompts";
 
 // スフィア別のラインは解説がある場合だけ表示する
@@ -49,7 +51,8 @@ export function DetailScreen({ result, moduleId, itemId, content }: { result: Ca
         </div>
       )}
       <div class="stack">
-        {moduleId === "esoteric" && <LevelSwitch />}
+        {moduleId !== "gene_keys" && <LevelSwitch />}
+        <ItemReading item={item} content={content} />
         {item.contentKeys.filter((key) => content.has(key) || !OPTIONAL_KEY.test(key)).map((key) => <ContentSection key={key} contentKey={key} record={content.get(key)} />)}
         <details class="card">
           <summary>計算条件</summary>
@@ -65,11 +68,18 @@ export function DetailScreen({ result, moduleId, itemId, content }: { result: Ca
   );
 }
 
+/** その人の配置に合わせた短い読み解き */
+function ItemReading({ item, content }: { item: ResultItem; content: ContentMap }) {
+  const lines = itemReading(item, content, useLevel());
+  if (!lines.length) return null;
+  return <section class="card"><h2>あなたの{item.label}</h2><Lines text={lines} /></section>;
+}
+
 function ContentSection({ contentKey, record }: { contentKey: string; record: ContentRecord | undefined }) {
   const level = useLevel();
   const short = levelText(record, level);
-  const eso = contentKey.startsWith("eso.");
-  const text = (t: string) => t.split(/\n{2,}/).map((p, i) => (eso ? <Lines key={i} text={p} /> : <p key={i}>{p}</p>));
+  const byLine = !contentKey.startsWith("gk.");
+  const text = (t: string) => t.split(/\n{2,}/).map((p, i) => (byLine ? <Lines key={i} text={p} /> : <p key={i}>{p}</p>));
   const keyNumber = /^gk\.key\.(\d+)$/.exec(contentKey)?.[1];
   return (
     <section class="card" data-content-key={contentKey}>

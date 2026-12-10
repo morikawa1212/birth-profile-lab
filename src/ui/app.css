@@ -167,6 +167,8 @@ a.dictionary-link { text-decoration: none; min-height: 44px; padding: 8px 18px; 
 @media (min-width: 640px) {
   .syn-row { grid-template-columns: 1fr 1fr; }
   .syn-row.three { grid-template-columns: 1fr 1fr 1fr; }
+  /* 2列で余った最後の1つは横いっぱいに広げる */
+  .syn-row:not(.three) > :nth-child(odd):last-child { grid-column: 1 / -1; }
 }
 .learn-list { margin: 0 0 8px; padding-left: 1.4em; }
 .sign-links { display: flex; flex-wrap: wrap; gap: 6px 14px; margin: 0; padding: 0; list-style: none; }

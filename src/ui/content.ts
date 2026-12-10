@@ -10,9 +10,9 @@ export interface ContentRecord {
   sections?: { heading: string; body: string }[];
   questions?: string[];
   attributes?: { name: string; value: string; source: string }[];
-  /** 秘教占星術の総合的な読み解きに差し込む短い句 */
+  /** 総合的な読み解きに差し込む短い句 */
   phrases?: Record<string, { text: string; basis: "source" | "synthesis" }>;
-  /** 秘教占星術のくわしさ別の文章。easy は初めての人、middle は少し知っている人。詳しい人には body を出す */
+  /** くわしさ別の文章。easy は初めての人、middle は少し知っている人。詳しい人には body を出す */
   levels?: { easy: string; middle: string };
   sources: { title: string; author?: string; page?: string; url?: string }[];
   rights: { status: "owner_original" | "owner_provided" | "licensed" | "quotation" | "unreviewed"; note?: string };

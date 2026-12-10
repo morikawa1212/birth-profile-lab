@@ -19,6 +19,8 @@ import { useLevel } from "../readingLevel";
 import { ActivationLines } from "../charts/ActivationLines";
 import { ReadingOrder } from "../charts/ReadingOrder";
 import { SourcesCard } from "../Sources";
+import { moduleSynthesis, overviewSynthesis } from "../moduleSynthesis";
+import { SynthesisCard } from "./Synthesis";
 import { SphereLines } from "../charts/SphereLines";
 
 export function OfficialNote() {
@@ -153,7 +155,7 @@ function ItemRow({ moduleId, item, content, expandable = false }: { moduleId: st
       {expandable && hasExplanation(item.contentKeys, content) && (
         <details class="item-more" open={OPEN_MODULES.has(moduleId)}>
           <summary>{OPEN_MODULES.has(moduleId) ? "解説" : "解説を開く"}</summary>
-          <Explanation keys={item.contentKeys} content={content} />
+          <Explanation keys={item.contentKeys} content={content} item={item} />
         </details>
       )}
     </li>
@@ -163,7 +165,8 @@ function ItemRow({ moduleId, item, content, expandable = false }: { moduleId: st
 function Overview({ result, content }: { result: CalcResult; content: ContentMap }) {
   return (
     <div class="stack">
-      <p class="note">各体系の主要な項目です。項目を選ぶと詳しい内容を確認できます。体系どうしを組み合わせた鑑定は行いません。</p>
+      <SynthesisCard id="overview" build={(level) => overviewSynthesis(result.modules, content, level)} />
+      <h2 class="overview-heading">体系ごとの主な結果</h2>
       {MODULE_ORDER.map((id) => {
         const m = result.modules[id]!;
         const items = SUMMARY_ITEMS[id]!.map((x) => m.items.find((i) => i.id === x)).filter((x): x is ResultItem => !!x);
@@ -184,6 +187,9 @@ function Overview({ result, content }: { result: CalcResult; content: ContentMap
   );
 }
 
+/** 総合的な読み解きを先頭に出す体系(秘教占星術は専用のカード、遺伝子易経は観照を大切にするため出さない) */
+const READING_MODULES = new Set(["western", "vedic", "numerology"]);
+
 /** 最初は閉じておくグループ */
 const LATER_GROUPS = new Set(["venus", "pearl"]);
 
@@ -202,6 +208,8 @@ function ModuleView({ module: m, content }: { module: ModuleResult; content: Con
       {m.status === "unavailable" && <Unavailable module={m} />}
       {m.moduleId === "gene_keys" && m.status !== "unavailable" && <div><DictionaryLink module={m} /></div>}
       {m.moduleId === "western" && m.data ? <HouseNote data={m.data as WesternData} /> : null}
+      {m.moduleId === "vedic" && m.data && !m.items.some((i) => i.id === "lagna") ? <p class="notice">出生地がないため、ラグナと室は保留しています。</p> : null}
+      {READING_MODULES.has(m.moduleId) && m.data ? <SynthesisCard id={m.moduleId} build={(l) => moduleSynthesis(m, content, l)} /> : null}
       {m.moduleId === "western" && m.data ? <WesternChart module={m} content={content} /> : null}
       {m.moduleId === "gene_keys" && m.data ? <ReadingOrder module={m} content={content} /> : null}
       {m.moduleId === "gene_keys" && m.data ? <GeneKeysChart module={m} content={content} /> : null}
@@ -210,7 +218,6 @@ function ModuleView({ module: m, content }: { module: ModuleResult; content: Con
       {m.moduleId === "esoteric" && <p class="note">アリス・A・ベイリーの『秘教占星学』に基づく、魂の目的を読む占星術です。</p>}
       {m.moduleId === "esoteric" && m.data ? <EsotericSynthesisCard data={m.data as EsotericData} content={content} /> : null}
       {m.moduleId === "esoteric" && m.data ? <EsotericChart data={m.data as EsotericData} content={content} /> : null}
-      {m.moduleId === "vedic" && m.data && !m.items.some((i) => i.id === "lagna") ? <p class="notice">出生地がないため、ラグナと室は保留しています。</p> : null}
       {m.moduleId === "vedic" && m.data ? <VedicChart module={m} content={content} /> : null}
       {[...groups].map(([g, items]) => LATER_GROUPS.has(g) || (m.moduleId === "esoteric" && level !== "expert" && DATA_GROUPS.has(g)) ? (
         // 遺伝子易経の2つ目・3つ目の道は、最初は閉じておく(読む順番の案内に合わせる)
@@ -229,7 +236,7 @@ function ModuleView({ module: m, content }: { module: ModuleResult; content: Con
       {aspects && (
         <details class="card">
           <summary>アスペクト({aspects.length}件)</summary>
-          <ul class="items">{aspects.map((i) => <ItemRow key={i.id} moduleId={m.moduleId} item={i} content={content} />)}</ul>
+          <ul class="items">{aspects.map((i) => <ItemRow key={i.id} moduleId={m.moduleId} item={i} content={content} expandable />)}</ul>
         </details>
       )}
     </div>

@@ -1,10 +1,10 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // 分析結果をコピー用のテキストにする。出生情報と解説本文も含める。
 import type { ModuleResult, NormalizedBirth, ResultItem } from "../core/types";
-import type { EsotericData } from "../modules/esoteric/index";
 import type { GeneKeysData } from "../modules/gene_keys/index";
 import type { NumerologyData } from "../modules/numerology/index";
-import { buildSynthesis, synthesisText } from "./esotericSynthesis";
+import { moduleSynthesis } from "./moduleSynthesis";
+import { synthesisText } from "./synthesisParts";
 import type { ContentMap } from "./content";
 import { levelText, readLevel, type Level } from "./readingLevel";
 import { activationLinesText, sphereLineNote } from "./geneKeysLines";
@@ -111,8 +111,10 @@ export function moduleText(m: ModuleResult, content: ContentMap, options: TextOp
     const n = m.data as NumerologyData;
     lines.push(`計算の過程: ${n.digits.join(" + ")} = ${n.sumTrace.join(" → ")}`);
   }
-  if (m.moduleId === "esoteric" && m.data) {
-    lines.push("", "〈総合的な読み解き〉", synthesisText(buildSynthesis(m.data as EsotericData, content, levelOf(options))));
+  // プロンプト用では、長くなりすぎないように秘教占星術の読み解きだけを残す(ほかの体系は解説の本文を渡す)
+  if (m.moduleId === "esoteric" || !options.compact) {
+    const reading = synthesisText(moduleSynthesis(m, content, levelOf(options)));
+    if (reading) lines.push("", "〈総合的な読み解き〉", reading);
   }
   lines.push(`計算方法: ${settingRows(m.settings).map(([k, v]) => `${k} ${v}`).join("、")}`);
   lines.push(...explanationText(m, content, options));

@@ -795,3 +795,43 @@ test("結果の画面で、短い解説は最初から読め、概要から各�
   await expect(page.getByRole("heading", { level: 1, name: "数秘術" })).toBeVisible();
   await expect(page.getByText("数秘の解説文。")).toBeVisible();
 });
+
+test("どの体系でも総合的な読み解きが先頭にあり、くわしさの選択が全体に効く", async ({ page }) => {
+  await toResults(page, SYNTHETIC);
+  const nav = page.getByRole("navigation", { name: "体系の切り替え" });
+  const card = page.locator(".synthesis-card");
+  await expect(card.getByRole("heading", { level: 2, name: "総合的な読み解き" })).toBeVisible();
+  for (const [tab, easy, middle] of [
+    ["西洋占星術", "まず見るのは、太陽・月・ASC（アセンダント）の3つです。", "太陽は生き方の中心、月は心の動き、ASCは人から見た印象を表します。"],
+    ["インド占星術", "星座の区切り方が西洋と違うため、星座が一つ前にずれることがあります。", "実際の星の位置に合わせた黄道帯を使うため、西洋占星術と星座が変わることがあります。"],
+    ["数秘術", "見るのは2つの数だけです。", "生年月日をすべて足した数がライフパス、生まれた日を足した数が誕生数です。"],
+  ] as const) {
+    await nav.getByRole("link", { name: tab, exact: true }).click();
+    await expect(page.getByRole("heading", { level: 1, name: tab })).toBeVisible();
+    expect(await page.locator("main h2").first().textContent(), tab).toBe("総合的な読み解き");
+    await card.getByRole("button", { name: "初めての人", exact: true }).click();
+    await expect(card).toContainText(easy);
+    await card.getByRole("button", { name: "少し知っている人", exact: true }).click();
+    await expect(card).toContainText(middle);
+    await expect(card).not.toContainText(easy);
+  }
+  // 選んだくわしさは、別の体系と読み込み直しのあとも続く
+  await nav.getByRole("link", { name: "秘教占星術", exact: true }).click();
+  await expect(card.getByRole("button", { name: "少し知っている人", exact: true })).toHaveAttribute("aria-pressed", "true");
+  await page.reload();
+  await expect(card.getByRole("button", { name: "少し知っている人", exact: true })).toHaveAttribute("aria-pressed", "true");
+  // 遺伝子易経は観照を大切にするため、読み解きは出さない
+  await nav.getByRole("link", { name: "遺伝子易経", exact: true }).click();
+  await expect(page.getByRole("heading", { level: 1, name: "遺伝子易経" })).toBeVisible();
+  await expect(card).toHaveCount(0);
+});
+
+test("時刻がわからないときも、概要と数秘術の読み解きは読める", async ({ page }) => {
+  const rec = (key: string, phrases: Record<string, string>) => ({ key, locale: "ja", body: "本文。", sources: [], rights: { status: "owner_original" }, review: "approved", phrases: Object.fromEntries(Object.entries(phrases).map(([k, text]) => [k, { text, basis: "synthesis" }])) });
+  await page.route("**/content/ja.json", (r) => r.fulfill({ json: { schemaVersion: 1, records: [rec("num.life_path.4", { theme: "土台を築いて形にする", gift: "続ける力", step: "始めてみる" }), rec("num.birthday.1", { talent: "動き出す力" })] } }));
+  await toResults(page, { y: "2000", m: "1", d: "1", accuracy: "不明" });
+  await expect(page.locator(".synthesis-card")).toContainText("土台を築いて形にすること");
+  await expect(page.locator(".synthesis-card")).toContainText("生まれた時刻を入れると読めます");
+  await page.getByRole("navigation", { name: "体系の切り替え" }).getByRole("link", { name: "数秘術", exact: true }).click();
+  await expect(page.locator(".synthesis-card")).toContainText("あなたは「動き出す力」を使って、「土台を築いて形にすること」を学んでいきます。");
+});

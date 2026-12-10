@@ -6,25 +6,9 @@ import { formatDegree } from "../core/zodiac";
 import { BODY_LABELS, CROSS_LABELS, RAY_NAMES, type EsotericBody, type RayNumber } from "../modules/esoteric/data";
 import { ASPECT_LABEL, type EsotericBodyInfo, type EsotericData, type TriadPoint } from "../modules/esoteric/index";
 import type { ContentMap } from "./content";
-import { sentences, type Level } from "./readingLevel";
+import type { Level } from "./readingLevel";
+import { HOUSE_SCENE, L, quote as q, sectionList, type SynthesisBlock, type SynthesisSection } from "./synthesisParts";
 
-export interface SynthesisBlock {
-  /** plain: 文だけ / box: 枠 / strong: 強調する枠 / questions: 番号つきの問い */
-  kind: "plain" | "box" | "strong" | "questions";
-  /** 同じ値が続く枠は横に並べる */
-  row?: string;
-  label?: string;
-  catch?: string;
-  lines: readonly string[];
-}
-export interface SynthesisSection { heading: string; blocks: readonly SynthesisBlock[] }
-
-/** ハウスの場面。「〜の中で」に続く形 */
-const HOUSE_SCENE: Readonly<Record<number, string>> = {
-  1: "自分を前に出す場面", 2: "お金や価値観に関わる場面", 3: "学びや身近な人との会話", 4: "家庭や心の拠りどころ",
-  5: "創作や自己表現", 6: "毎日の仕事や習慣", 7: "パートナーとの一対一の関係", 8: "人と深く分かち合う場面",
-  9: "学問や旅や理想の探求", 10: "社会での役割や仕事", 11: "仲間との活動", 12: "一人で内面に向かう時間",
-};
 /** 原典で魂の面からの意味が確かめられたハウスだけ */
 const HOUSE_SOUL: Readonly<Record<number, string>> = {
   1: "秘教文献では、第1ハウスを魂が姿を現す場所と読みます。",
@@ -46,9 +30,6 @@ const FRIENDLY = new Set(["conjunction", "sextile", "trine"]);
 
 type SignKey = "tool" | "toolText" | "westSun" | "leave" | "goal" | "goalText" | "act" | "mission" | "westAsc" | "step" | "give" | "luggage" | "luggageText" | "release" | "same" | "manner" | "discipleRay";
 
-/** 空の文を除き、長い文章は一文ずつに分ける */
-const L = (...parts: (string | false | null | undefined | 0)[]): string[] => parts.flatMap((p) => (p ? sentences(p) : []));
-
 export function buildSynthesis(d: EsotericData, content: ContentMap, level: Level): SynthesisSection[] {
   const easy = level === "easy";
   const expert = level === "expert";
@@ -60,7 +41,6 @@ export function buildSynthesis(d: EsotericData, content: ContentMap, level: Leve
   const signPhrase = (signId: string, key: SignKey): string => content.get(`eso.sign.${signId}`)?.phrases?.[key]?.text ?? "";
   const power = (b: EsotericBody, key: "everydayPower" | "soulPower"): string => content.get(`eso.planet.${b}`)?.phrases?.[key]?.text ?? "";
   const body = (b: EsotericBody) => BODY_LABELS[b];
-  const q = (text: string) => `「${text}」`;
 
   const place = (p: { position: TriadPoint["position"]; house?: number }, house = true): string =>
     easy ? p.position.sign
@@ -72,11 +52,7 @@ export function buildSynthesis(d: EsotericData, content: ContentMap, level: Leve
   const link = d.ascRulers.find((x) => x.scheme === "esoteric");
   const ascRuler = link ? d.bodies[link.body] : undefined;
 
-  const sections: SynthesisSection[] = [];
-  const add = (heading: string, blocks: readonly (SynthesisBlock | null | false | undefined | "")[]) => {
-    const list = blocks.filter((b): b is SynthesisBlock => !!b && (b.lines.length > 0 || !!b.catch));
-    if (list.length) sections.push({ heading, blocks: list });
-  };
+  const { sections, add } = sectionList();
 
   // ---- 1. 旅の地図 ----
   const tool = phrase(sun, "tool");
@@ -303,14 +279,4 @@ export function buildSynthesis(d: EsotericData, content: ContentMap, level: Leve
   ]);
 
   return sections;
-}
-
-export function synthesisText(sections: readonly SynthesisSection[]): string {
-  return sections.map((s) => [
-    `◇ ${s.heading}`,
-    ...s.blocks.flatMap((b) => [
-      ...(b.label || b.catch ? [[b.label ? `【${b.label}】` : "", b.catch ?? ""].join("")] : []),
-      ...(b.kind === "questions" ? b.lines.map((x, i) => `${i + 1}. ${x}`) : b.lines),
-    ]),
-  ].join("\n")).join("\n\n");
 }

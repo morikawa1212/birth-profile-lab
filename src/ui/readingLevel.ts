@@ -1,13 +1,13 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
-// 秘教占星術の解説の「くわしさ」。選んだときだけ端末の中に残す。サーバーへは送らない。
+// 解説の「くわしさ」。選んだときだけ端末の中に残す。サーバーへは送らない。
 import { useEffect, useState } from "preact/hooks";
 import type { ContentRecord } from "./content";
 
 export type Level = "easy" | "middle" | "expert";
 export const LEVELS: readonly { id: Level; label: string; note: string }[] = [
   { id: "easy", label: "初めての人", note: "専門の言葉をなるべく使わずに説明します。" },
-  { id: "middle", label: "少し知っている人", note: "星座・ハウス・支配星を使って説明します。" },
-  { id: "expert", label: "詳しい人", note: "光線・十字・アスペクトまで説明します。" },
+  { id: "middle", label: "少し知っている人", note: "基本の専門用語も使って説明します。" },
+  { id: "expert", label: "詳しい人", note: "専門用語を使って細かいところまで説明します。" },
 ];
 export const LEVEL_KEY = "birth-profile-level";
 

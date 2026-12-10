@@ -22,7 +22,7 @@ export function SelectionPanel({ module: m, itemId, content }: { module: ModuleR
   return (
     <div class="body-panel" aria-live="polite">
       <h3>{item.label}: {item.display}</h3>
-      <Explanation keys={item.contentKeys} content={content} />
+      <Explanation keys={item.contentKeys} content={content} item={item} />
       <p><a href={`#${m.moduleId}/${item.id}`}>{item.label}のページで詳しく読む</a></p>
     </div>
   );
@@ -39,9 +39,12 @@ export function WesternChart({ module: m, content }: { module: ModuleResult; con
       <Wheel title={`西洋占星術の出生チャート。${points.map((p) => p.label).join("、")}`} points={points}
         cusps={d.houses.status === "calculated" ? d.houses.cusps : null} asc={d.ascendant?.longitude ?? null} mc={d.mc?.longitude ?? null}
         aspects={aspects} selected={selected} onSelect={setSelected} />
-      <p class="note chart-legend">
-        {d.ascendant ? "太い線がASC、細い線がMCです。" : "出生地がないため、ASCとハウスは描いていません。牡羊座0°を左に置いています。"}
-        中央の線はアスペクトで、<span class="legend-harmony">青は三分・六分</span>、<span class="legend-tension">赤は矩・衝</span>です(合は省いています)。天体を選ぶと、解説を表示します。
+      <p class="note chart-legend lines">
+        <span>{d.ascendant ? "太い線がASC、細い線がMC（空の高いところ）です。" : "出生地がないため、ASCとハウスは描いていません。"}</span>
+        {!d.ascendant && <span>牡羊座0°を左に置いています。</span>}
+        <span>中央の<b class="legend-harmony">青い線</b>は、助け合う星どうし（三分・六分）です。</span>
+        <span>中央の<b class="legend-tension">赤い線</b>は、張り合う星どうし（矩・衝）です。</span>
+        <span>星を押すと、その星の説明が出ます。</span>
       </p>
       {selected && <SelectionPanel module={m} itemId={selected} content={content} />}
     </section>
@@ -80,9 +83,10 @@ export function VedicChart({ module: m, content }: { module: ModuleResult; conte
         })}
         <div class="rasi-center"><span>ラーシ(D1)</span><small>サイデリアル</small></div>
       </div>
-      <p class="note chart-legend">
-        {d.lagna ? "枠で囲んだ星座がラグナです。" : "出生地がないため、ラグナは保留しています。"}
-        Rは逆行です。天体を選ぶと、解説を表示します。
+      <p class="note chart-legend lines">
+        <span>{d.lagna ? "枠で囲んだ星座がラグナです。" : "出生地がないため、ラグナは保留しています。"}</span>
+        <span>「ラ」はラーフ、「ケ」はケートゥ、小さな「R」は逆行です。</span>
+        <span>星を押すと、その星の説明が出ます。</span>
       </p>
       {selected && <SelectionPanel module={m} itemId={selected} content={content} />}
     </section>
