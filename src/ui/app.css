@@ -15,6 +15,11 @@ h1:focus { outline: none; }
 .page { min-height: 100vh; display: flex; flex-direction: column; }
 .site-header { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 4px 16px; padding: 12px 20px; border-bottom: 1px solid var(--line); font-size: 15px; }
 .brand { font-weight: 700; font-size: 18px; color: var(--text); text-decoration: none; }
+.other-link { display: inline-flex; align-items: center; justify-content: center; min-height: 44px; margin-left: auto; padding: 6px 22px; border-radius: 99px; background: var(--accent); color: #fff; font-size: 16px; font-weight: 700; text-decoration: none; }
+.other-link:hover { background: var(--accent-dark); }
+@media (max-width: 640px) { .other-link { order: 1; flex: 1 0 100%; margin: 4px 0 2px; } }
+.back-to-result { margin: 0 0 12px; }
+.back-to-result a { text-decoration: none; }
 .content { flex: 1; width: 100%; max-width: 760px; margin: 0 auto; padding: 28px 20px 56px; }
 h1 { font-size: 28px; line-height: 1.5; margin: 0 0 14px; }
 h2 { font-size: 20px; line-height: 1.5; margin: 0 0 8px; }

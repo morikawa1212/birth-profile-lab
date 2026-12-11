@@ -31,6 +31,8 @@ export function fromSaved(d: BirthDraft, label: string, name = ""): InputState {
 
 interface Props {
   initial: InputState | null;
+  /** 結果を残したまま別の人を入力するときの、表示中の結果(name は保存していなければ空) */
+  current?: { name: string };
   busy: boolean;
   people: readonly SavedPerson[];
   /** 確認へ進む。saveName は、計算したあとに保存するときの名前(保存しないときは null) */
@@ -39,7 +41,7 @@ interface Props {
   onDelete: (id: string) => void;
 }
 
-export function InputScreen({ initial, busy, people, onSubmit, onPick, onDelete }: Props) {
+export function InputScreen({ initial, current, busy, people, onSubmit, onPick, onDelete }: Props) {
   const [s, setS] = useState<InputState>(initial ?? EMPTY);
   // 保存した人の入力を直すときは、同じ名前で上書きできるよう、最初から保存にチェックを入れておく
   const [save, setSave] = useState(!!initial?.name);
@@ -75,9 +77,20 @@ export function InputScreen({ initial, busy, people, onSubmit, onPick, onDelete 
 
   return (
     <form onSubmit={submit} noValidate autoComplete="off">
-      <h1 tabIndex={-1}>出生情報を入力する</h1>
-      <p class="lead">西洋占星術、インド占星術、秘教占星術、遺伝子易経、数秘術の計算結果を、一度の入力で確認できます。</p>
-      {!isStandalone() && <p class="note install-hint"><a href="#install">ホーム画面に追加する方法</a>(アイコンからすぐに開けるようになります)</p>}
+      {current ? (
+        <>
+          <h1 tabIndex={-1}>他の人のプロフィールを見る</h1>
+          <p class="lead">{people.length > 0 ? "保存した人から選ぶか、見たい人の出生情報を入力してください。" : "家族や友人など、見たい人の出生情報を入力してください。"}</p>
+          <div class="actions back-to-result"><a class="btn secondary" href="#glance">{current.name ? `${current.name}の結果に戻る` : "いまの結果に戻る"}</a></div>
+          {!current.name && <p class="note">いまの結果は、次の人を計算すると閉じます。</p>}
+        </>
+      ) : (
+        <>
+          <h1 tabIndex={-1}>出生情報を入力する</h1>
+          <p class="lead">西洋占星術、インド占星術、秘教占星術、遺伝子易経、数秘術の計算結果を、一度の入力で確認できます。</p>
+        </>
+      )}
+      {!current && !isStandalone() && <p class="note install-hint"><a href="#install">ホーム画面に追加する方法</a>(アイコンからすぐに開けるようになります)</p>}
       {people.length > 0 && <PeopleList people={people} busy={busy} onPick={onPick} onDelete={onDelete} />}
       {people.length > 0 && (s !== EMPTY) && <div class="actions"><button type="button" class="btn secondary" onClick={() => { setS(EMPTY); setSave(false); setMessage(""); }}>別の人を新しく入力する(入力欄を空にする)</button></div>}
       <fieldset>
@@ -103,7 +116,7 @@ export function InputScreen({ initial, busy, people, onSubmit, onPick, onDelete 
       <fieldset>
         <legend>入力情報の保存</legend>
         <label class="check"><input type="checkbox" checked={save} onChange={(e) => setSave(e.currentTarget.checked)} />入力情報をこの端末に保存する</label>
-        {save && <div><label for="save-name">保存する名前</label><input id="save-name" maxLength={40} autoComplete="off" placeholder="自分" value={s.name} onInput={(e) => set({ name: e.currentTarget.value })} /></div>}
+        {save && <div><label for="save-name">保存する名前</label><input id="save-name" maxLength={40} autoComplete="off" placeholder={current ? "母" : "自分"} value={s.name} onInput={(e) => set({ name: e.currentTarget.value })} /></div>}
         <p class="note">名前を付けて保存すると、次回からは「保存した人」から選ぶだけで結果を開けます。{MAX_PEOPLE}人まで保存でき、同じ名前で保存すると上書きします。保存先はこの端末の中だけです。共用の端末では使わないでください。</p>
       </fieldset>
       {message && <p class="alert" role="alert">{message}</p>}

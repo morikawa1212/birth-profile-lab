@@ -24,6 +24,12 @@ test("概要と各体系", async ({ page }) => {
   await page.getByRole("link", { name: "ライフパス" }).first().click();
   await check(page);
 });
+test("他の人のプロフィールを見る画面", async ({ page }) => {
+  await toResults(page, SYNTHETIC);
+  await page.getByRole("link", { name: "他の人のプロフィールも見る" }).click();
+  await expect(page.getByRole("heading", { level: 1, name: "他の人のプロフィールを見る" })).toBeVisible();
+  await check(page);
+});
 test("このサイトについて", async ({ page }) => { await page.goto("./#about"); await check(page); });
 test("ホーム画面に追加", async ({ page }) => { await page.goto("./#install"); await check(page); });
 test("遺伝子易経のラインの解説を開いた状態", async ({ page }) => {

@@ -21,30 +21,40 @@ export const todayLocal = (): string => {
 };
 /** 計算したあとに最初に出る画面 */
 const isGlance = (route: string | undefined): boolean => !route || route === "glance";
-const useHash = (): string => {
+/** 結果を残したまま、別の人の出生情報を入力する画面 */
+const OTHER = "other";
+const useHash = (): readonly [string, (next: string) => void] => {
   const [hash, setHash] = useState(location.hash.slice(1));
   useEffect(() => {
     const on = () => setHash(location.hash.slice(1));
     addEventListener("hashchange", on);
     return () => removeEventListener("hashchange", on);
   }, []);
-  return hash;
+  // 結果の差し替えと同時に画面を切り替えるため、hashchange を待たずに反映する
+  const go = (next: string) => {
+    if (location.hash !== `#${next}`) location.hash = next;
+    setHash(next);
+  };
+  return [hash, go];
 };
 
+/** 確認の画面で使う、まだ計算していない入力 */
+interface Pending { draft: BirthDraft; placeLabel: string; confirmation: Confirmation; input: InputState; saveName: string | null }
+
 export function App() {
-  const hash = useHash();
+  const [hash, go] = useHash();
   const [stage, setStage] = useState<"input" | "confirm">("input");
   const [draft, setDraft] = useState<BirthDraft | null>(null);
   const [inputState, setInputState] = useState<InputState | null>(null);
+  /** 別の人の入力欄。表示中の結果の入力とは分けておく */
+  const [otherInput, setOtherInput] = useState<InputState | null>(null);
+  const [pending, setPending] = useState<Pending | null>(null);
   const [placeLabel, setPlaceLabel] = useState("");
-  const [confirmation, setConfirmation] = useState<Confirmation | null>(null);
   const [result, setResult] = useState<CalcResult | null>(null);
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
   const [content, setContent] = useState<ContentMap>(new Map());
   const [people, setPeople] = useState<SavedPerson[]>(readPeople);
-  /** 計算したあとに保存するときの名前 */
-  const [saveName, setSaveName] = useState<string | null>(null);
   /** 表示中の結果の名前(保存した人のとき) */
   const [personName, setPersonName] = useState("");
   /** 読み込み直したあと、前の結果を計算し直している間 */
@@ -53,7 +63,8 @@ export function App() {
   useEffect(() => void loadContent().then(setContent), []);
 
   const [route, itemId] = hash.split("/");
-  const view = route === "about" ? "about" : route === "install" ? "install" : result ? (itemId ? "detail" : "results") : restoring ? "restoring" : stage;
+  const view = route === "about" ? "about" : route === "install" ? "install" : result && route !== OTHER ? (itemId ? "detail" : "results") : restoring ? "restoring" : stage;
+  const isOther = !!result && route === OTHER;
   const viewKey = `${view}:${hash}`;
   useEffect(() => {
     // 画面が切り替わったら見出しへ移動し、読み上げと位置を揃える
@@ -78,6 +89,9 @@ export function App() {
     setPlaceLabel(label);
     setPersonName(name);
     setResult(r);
+    setOtherInput(null);
+    setPending(null);
+    setStage("input");
     writeSession({ draft: d, placeLabel: label, name });
   };
   useEffect(() => {
@@ -89,7 +103,7 @@ export function App() {
         const r = await call("calculate", s.draft, todayLocal());
         setInputState(fromSaved(s.draft, s.placeLabel, s.name));
         show(r, s.draft, s.placeLabel, s.name);
-        if (!location.hash) location.hash = "glance";
+        if (!location.hash) go("glance");
       } catch {
         clearSession();
       } finally {
@@ -98,59 +112,67 @@ export function App() {
     })();
   }, []);
   const submitInput = (d: BirthDraft, label: string, state: InputState, name: string | null) => guarded(async () => {
-    setInputState(state);
-    setSaveName(name);
-    const c = await call("confirm", d, todayLocal());
-    setDraft(d);
-    setPlaceLabel(label);
-    setConfirmation(c);
+    (isOther ? setOtherInput : setInputState)(state);
+    const confirmation = await call("confirm", d, todayLocal());
+    setPending({ draft: d, placeLabel: label, confirmation, input: state, saveName: name });
     setStage("confirm");
   });
   const reconfirm = (d: BirthDraft) => guarded(async () => {
-    setConfirmation(await call("confirm", d, todayLocal()));
-    setDraft(d);
+    const confirmation = await call("confirm", d, todayLocal());
+    setPending((p) => p && { ...p, draft: d, confirmation });
   });
   const runCalculation = (d: BirthDraft) => guarded(async () => {
+    if (!pending) return;
+    const { placeLabel: label, saveName, input } = pending;
     const r = await call("calculate", d, todayLocal());
     // 保存は、確認した条件(UTC差の修正などを含む)で計算できたあとに行う
-    const outcome = saveName ? savePerson(saveName, d, placeLabel) : null;
+    const outcome = saveName ? savePerson(saveName, d, label) : null;
     const saved = Array.isArray(outcome) ? outcome : null;
     if (saved) setPeople(saved);
     else if (outcome === "full") setError(`保存できるのは${MAX_PEOPLE}人までです。「保存した人」から不要な人を消すと、保存できます。結果は表示しています。`);
     else if (saveName) setError("この端末には保存できませんでした。結果は表示しています。");
-    show(r, d, placeLabel, saved && saveName ? saveName : "");
-    if (location.hash !== "#glance") location.hash = "glance";
+    setInputState(input);
+    show(r, d, label, saved && saveName ? saveName : "");
+    go("glance");
   });
   const pickPerson = (p: SavedPerson) => guarded(async () => {
     const r = await call("calculate", p.draft, todayLocal());
     setInputState(fromSaved(p.draft, p.placeLabel, p.name));
-    setSaveName(null);
     show(r, p.draft, p.placeLabel, p.name);
-    if (location.hash !== "#glance") location.hash = "glance";
+    go("glance");
   });
   const restart = () => {
     setResult(null);
     clearSession();
     setPersonName("");
-    setConfirmation(null);
+    setPending(null);
     setStage("input");
     setError("");
     if (location.hash) history.replaceState(null, "", location.pathname);
     scrollTo(0, 0);
   };
 
+  /** 別の人の入力を、空の状態から始める。今の結果は、次の計算が終わるまで残す */
+  const startOther = () => {
+    setOtherInput(null);
+    setPending(null);
+    setStage("input");
+    setError("");
+  };
+
   return (
     <div class="page">
       <header class="site-header">
         <a class="brand" href="#" onClick={(e) => { if (result) { e.preventDefault(); location.hash = "glance"; } }}>出生プロフィール</a>
+        {result && !isOther && <a class="other-link" href={`#${OTHER}`} onClick={startOther}>他の人のプロフィールも見る</a>}
         <ExtLink href={HP_URL}>森川尭史のHPへ</ExtLink>
       </header>
       <main ref={main} class={view === "results" && isGlance(route) ? "content is-glance" : "content"}>
         {error && <p class="alert" role="alert">{error}</p>}
         {view === "restoring" && <p class="note" role="status">前の結果を読み込んでいます。</p>}
-        {view === "input" && <InputScreen initial={inputState} busy={busy} people={people} onSubmit={submitInput} onPick={pickPerson} onDelete={(id) => setPeople(removePerson(id))} />}
-        {view === "confirm" && draft && confirmation && (
-          <ConfirmScreen draft={draft} placeLabel={placeLabel} confirmation={confirmation} busy={busy} onBack={() => { setError(""); setStage("input"); }} onChange={reconfirm} onCalculate={runCalculation} />
+        {view === "input" && <InputScreen initial={isOther ? otherInput : inputState} {...(isOther ? { current: { name: personName } } : {})} busy={busy} people={people} onSubmit={submitInput} onPick={pickPerson} onDelete={(id) => setPeople(removePerson(id))} />}
+        {view === "confirm" && pending && (
+          <ConfirmScreen draft={pending.draft} placeLabel={pending.placeLabel} confirmation={pending.confirmation} busy={busy} onBack={() => { setError(""); setStage("input"); }} onChange={reconfirm} onCalculate={runCalculation} />
         )}
         {view === "results" && result && isGlance(route) && <GlanceScreen result={result} personName={personName} content={content} onRestart={restart} />}
         {view === "results" && result && !isGlance(route) && <ResultsScreen result={result} tab={route || "overview"} {...(draft?.time ? { time: draft.time } : {})} placeLabel={placeLabel} personName={personName} content={content} onRestart={restart} />}

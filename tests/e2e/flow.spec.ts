@@ -922,3 +922,69 @@ test("ひと目で見る: 動きを減らす設定では、最初から止まっ
   expect(await shot()).toBe(first);
   await expect(page.locator(".g-ball").first()).toHaveCSS("opacity", "1");
 });
+
+test("他の人のプロフィールも見る: どの結果の画面でも上にあり、今の結果を残したまま別の人を計算できる", async ({ page }) => {
+  const other = page.getByRole("link", { name: "他の人のプロフィールも見る" });
+  await page.goto("./");
+  await expect(other).toHaveCount(0);
+  await toResults(page, SYNTHETIC);
+  // 切り替わった直後は見出しへ移るので、移り終わってから入力する(Firefox で入力が消えるため)
+  const openOther = async () => {
+    await other.click();
+    await expect(page.getByRole("heading", { level: 1, name: "他の人のプロフィールを見る" })).toBeFocused();
+  };
+  const values = async () => (await page.locator(".items .item strong").allTextContents()).join("|");
+  const first = await values();
+
+  // ひと目で見る、概要、体系、解説のどこでも、スクロールせずに見える
+  for (const hash of ["#glance", "#overview", "#western", "#numerology/life_path"]) {
+    await page.goto(`./${hash}`);
+    await expect(other).toBeInViewport();
+  }
+
+  // 空の入力欄から始まり、今の結果へ戻れる
+  await openOther();
+  await expect(other).toHaveCount(0);
+  await expect(page.getByLabel("年(西暦)")).toHaveValue("");
+  await expect(page.getByText("いまの結果は、次の人を計算すると閉じます。")).toBeVisible();
+  await fillBirth(page, { y: "2001", m: "2", d: "3", accuracy: "不明" });
+  await page.getByRole("button", { name: "確認へ進む" }).click();
+  await expect(page.getByText("2001-02-03").first()).toBeVisible();
+  // 確認まで進めても、ブラウザで戻れば前の人の結果のまま
+  await page.goBack();
+  await page.goto("./#overview");
+  expect(await values()).toBe(first);
+  await openOther();
+  await expect(page.getByLabel("年(西暦)")).toHaveValue("");
+  await page.getByRole("link", { name: "いまの結果に戻る" }).click();
+  await openOverview(page);
+  expect(await values()).toBe(first);
+
+  // 別の人を保存して計算する
+  await openOther();
+  await fillBirth(page, { y: "2001", m: "2", d: "3", accuracy: "不明" });
+  await page.getByLabel("入力情報をこの端末に保存する").check();
+  await page.getByLabel("保存する名前").fill("テスト花子");
+  await page.getByRole("button", { name: "確認へ進む" }).click();
+  await page.getByRole("button", { name: "この条件で計算する" }).click();
+  await openOverview(page);
+  await expect(page.getByText("表示中: テスト花子")).toBeVisible();
+  expect(await values()).not.toBe(first);
+
+  // 入力をやり直すと、表示中の人の入力が入る
+  await page.getByRole("button", { name: "入力をやり直す" }).click();
+  await expect(page.getByRole("heading", { level: 1, name: "出生情報を入力する" })).toBeVisible();
+  await expect(page.getByLabel("年(西暦)")).toHaveValue("2001");
+
+  // 保存した人を選んで開ける。読み込み直しても、別の人の入力は空のまま
+  await page.locator(".people-list .person", { hasText: "テスト花子" }).click();
+  await openOverview(page);
+  await openOther();
+  await page.reload();
+  await expect(page.getByRole("heading", { level: 1, name: "他の人のプロフィールを見る" })).toBeVisible();
+  await expect(page.getByLabel("年(西暦)")).toHaveValue("");
+  await expect(page.getByRole("link", { name: "テスト花子の結果に戻る" })).toBeVisible();
+  await page.locator(".people-list .person", { hasText: "テスト花子" }).click();
+  await openOverview(page);
+  await expect(page.getByText("表示中: テスト花子")).toBeVisible();
+});
