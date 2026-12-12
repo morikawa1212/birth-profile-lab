@@ -284,7 +284,7 @@ export function SettingsTable({ module: m }: { module: ModuleResult }) {
   );
 }
 
-function HouseNote({ data }: { data: WesternData }) {
+export function HouseNote({ data }: { data: WesternData }) {
   if (data.houses.status === "unsupported") return <p class="notice">{data.houses.reason}</p>;
   if (data.houses.status === "unavailable") return <p class="notice">出生地がないため、ハウス、ASC、MCは保留しています。</p>;
   return null;

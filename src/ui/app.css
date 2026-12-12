@@ -341,8 +341,12 @@ a.dictionary-link { text-decoration: none; min-height: 44px; padding: 8px 18px; 
 .report-cover h1 { margin: 0 0 4px; font-size: 32px; }
 .report-person { margin: 0 0 8px; font-size: 20px; font-weight: 700; }
 .report-section { margin-top: 32px; }
-.report-section > h2 { margin: 0 0 14px; padding-bottom: 6px; border-bottom: 2px solid var(--accent); font-size: 22px; }
+.report-section > h2, .report-section > .synthesis-card > h2, .report-part > h2 { margin: 0 0 14px; padding-bottom: 6px; border-bottom: 2px solid var(--accent); font-size: 22px; }
 .report-section > .card { border: 0; padding: 0; }
+.report-part { margin-top: 32px; }
+.report .table-scroll table { min-width: 0; }
+.report .table-scroll th { white-space: normal; }
+.report .table-scroll tr > :nth-child(2) { white-space: nowrap; }
 .report-group-title { margin: 26px 0 10px; padding: 4px 12px; background: var(--tint); border-left: 4px solid var(--accent); font-size: 18px; }
 .report-item { margin: 0 0 22px; padding-bottom: 18px; border-bottom: 1px solid var(--line); }
 .report-item-title { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 2px 16px; margin: 0 0 4px; font-size: 18px; }
@@ -353,7 +357,7 @@ a.dictionary-link { text-decoration: none; min-height: 44px; padding: 8px 18px; 
 .report-label { margin: 8px 0 2px; color: var(--accent-dark); font-size: 15px; font-weight: 700; }
 .report-reading .report-label { margin-top: 0; }
 .report-record { margin: 10px 0 0; }
-.report-record h5 { margin: 12px 0 4px; font-size: 16.5px; }
+.report-record h5, .report-record-title { margin: 12px 0 4px; font-size: 16.5px; }
 .report-record p { margin: 0 0 8px; }
 .report-record ul { margin: 0 0 8px; padding-left: 1.3em; }
 .report-ref { margin: 6px 0 0; font-size: 14.5px; }
@@ -368,10 +372,12 @@ a.dictionary-link { text-decoration: none; min-height: 44px; padding: 8px 18px; 
   * { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
   /* 大きな区切りごとにページを分ける */
   .report-section { break-before: page; margin-top: 0; }
+  /* 表紙の出生情報のあとは、改ページせずに続ける */
+  .report-cover + .report-section { break-before: auto; margin-top: 28px; }
   .report-keep { break-inside: avoid; }
   h2, h3, h4, h5, .report-label { break-after: avoid; }
   .report-item-title, .report-summary, .report-reading { break-inside: avoid; }
-  .syn-block, tr { break-inside: avoid; }
+  tr { break-inside: avoid; }
   .table-scroll { overflow: visible; border: 0; }
   .table-scroll table { min-width: 0; }
   a { color: inherit; text-decoration: none; }

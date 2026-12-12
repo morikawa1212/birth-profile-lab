@@ -17,7 +17,10 @@ import { levelText, useLevel, type Level } from "../readingLevel";
 import { NOT_OFFICIAL, OFFICIAL_URL } from "../site";
 import { moduleSources } from "../Sources";
 import { LevelSwitch, SynthesisCard } from "./Synthesis";
-import { SettingsTable } from "./Results";
+import { HouseNote, SettingsTable } from "./Results";
+import type { WesternData } from "../../modules/western/index";
+import type { EsotericData } from "../../modules/esoteric/index";
+import { ExtLink } from "../ExtLink";
 
 const SITE = "https://morikawatakashi.com/profile-lab/";
 
@@ -40,8 +43,9 @@ export const canReport = (m: ModuleResult | undefined): boolean => !!m && m.stat
 
 export function ReportScreen({ result, moduleId, summary, personName, content }: { result: CalcResult; moduleId: string; summary: BirthSummary; personName: string; content: ContentMap }) {
   const m = MODULE_ORDER.includes(moduleId as never) ? result.modules[moduleId] : undefined;
-  const label = MODULE_LABELS[moduleId] ?? "";
+  const label = m ? MODULE_LABELS[m.moduleId]! : "";
   useEffect(() => {
+    if (!label) return;
     // 保存する PDF のファイル名は、ページの題名から付けられる
     const before = document.title;
     document.title = ["出生プロフィール", label, personName].filter(Boolean).join("_");
@@ -80,12 +84,13 @@ export function ReportScreen({ result, moduleId, summary, personName, content }:
           <h1 tabIndex={-1}>{label}</h1>
           {personName && <p class="report-person">{personName}</p>}
           <dl class="table">{birthRows(summary).map(([k, v]) => <><dt>{k}</dt><dd>{v}</dd></>)}<dt>作成日</dt><dd>{today()}</dd></dl>
-          {m.status === "provisional" && <p class="notice">{result.birth.timeAccuracy === "unknown" ? "出生時刻が不明のため、0時0分として計算しています。" : "おおよその時刻による仮計算です。"}</p>}
-          {moduleId === "gene_keys" && <p class="notice">{NOT_OFFICIAL}公式サイト(日本語): {OFFICIAL_URL}</p>}
+          {coverNotes(m, result).map((n) => <p key={n} class="notice">{n}</p>)}
+          <PlaceNote module={m} />
+          {moduleId === "gene_keys" && <p class="notice">{NOT_OFFICIAL}公式サイト(日本語): <ExtLink href={OFFICIAL_URL}>{OFFICIAL_URL}</ExtLink></p>}
         </header>
         <ReportBody module={m} content={content} />
         <section class="report-section">
-          <h2>計算の方法と出典</h2>
+          <h2>{moduleSources(moduleId, content).length ? "計算の方法と出典" : "計算の方法"}</h2>
           <SettingsTable module={m} />
           <ReportSources moduleId={moduleId} content={content} />
           <p class="note">このレポートは、出生プロフィール({SITE})で作成しました。</p>
@@ -181,7 +186,7 @@ function GeneKeysSummary({ module: m, content }: { module: ModuleResult; content
           {pair?.body && <p>{pair.body}</p>}
           {([["意識的な性質(ライフワーク・進化)", lines.conscious], ["無意識的・身体的な性質(輝き・目的)", lines.unconscious]] as const).map(([role, n]) => (
             <div key={role} class="report-record">
-              <h5>{role}: 第{n}ライン{line(n)?.title ? ` ${line(n)!.title}` : ""}</h5>
+              <h4 class="report-record-title">{role}: 第{n}ライン{line(n)?.title ? ` ${line(n)!.title}` : ""}</h4>
               {line(n)?.summary && <p>{line(n)!.summary}</p>}
               {line(n)?.body && <p>{line(n)!.body}</p>}
             </div>
@@ -195,7 +200,7 @@ function GeneKeysSummary({ module: m, content }: { module: ModuleResult; content
 function NumerologyTrace({ data }: { data: NumerologyData }) {
   const t = (x: readonly number[]) => x.join(" → ");
   return (
-    <section class="report-section report-keep">
+    <section class="report-part report-keep">
       <h2>計算の過程</h2>
       <dl class="table">
         <dt>ライフパス</dt><dd>{data.digits.join(" + ")} = {t(data.sumTrace)}</dd>
@@ -203,6 +208,31 @@ function NumerologyTrace({ data }: { data: NumerologyData }) {
       </dl>
     </section>
   );
+}
+
+/** 表紙の注意。時刻とタイムゾーンの注意は同じ文が重ならないようにし、生年月日だけで計算する数秘術には出さない */
+function coverNotes(m: ModuleResult, result: CalcResult): string[] {
+  if (m.moduleId === "numerology") return [];
+  const provisional = m.status !== "provisional" ? "" : result.birth.timeAccuracy === "unknown" ? "出生時刻が不明のため、0時0分として計算しています。" : "おおよその時刻による仮計算です。";
+  return [...new Set([provisional, ...result.birth.notes].filter(Boolean))];
+}
+
+/** 日本語を含む URL は、符号のままでは読めないので、文字に戻して載せる */
+function readableUrl(url: string): string {
+  try {
+    return decodeURI(url);
+  } catch {
+    return url;
+  }
+}
+
+/** 出生地がないために保留した配置。結果の画面と同じ注意を表紙に載せる */
+function PlaceNote({ module: m }: { module: ModuleResult }) {
+  if (!m.data) return null;
+  if (m.moduleId === "western") return <HouseNote data={m.data as WesternData} />;
+  if (m.moduleId === "vedic" && !m.items.some((i) => i.id === "lagna")) return <p class="notice">出生地がないため、ラグナと室は保留しています。</p>;
+  if (m.moduleId === "esoteric" && (m.data as EsotericData).ascMissing) return <p class="notice">出生地がないため、ASCとハウスは表示していません。</p>;
+  return null;
 }
 
 /** 印刷したときにも読めるよう、リンクではなく本の名前と URL を文字で載せる */
@@ -213,7 +243,7 @@ function ReportSources({ moduleId, content }: { moduleId: string; content: Conte
     <>
       <h3>原典・書籍</h3>
       <ul class="report-sources">
-        {sources.map((s, i) => <li key={i}>{s.title}{s.author ? ` ${s.author}` : ""}{s.page ? ` ${s.page}` : ""}{s.url && /^https:\/\//.test(s.url) ? ` ${s.url}` : ""}</li>)}
+        {sources.map((s, i) => <li key={i}>{s.title}{s.author ? ` ${s.author}` : ""}{s.page ? ` ${s.page}` : ""}{s.url && /^https:\/\//.test(s.url) ? ` ${readableUrl(s.url)}` : ""}</li>)}
       </ul>
     </>
   );
