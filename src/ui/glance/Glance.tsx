@@ -42,6 +42,7 @@ export function GlanceScreen({ result, personName = "", content, onRestart }: { 
   const [still, setStill] = useState(prefersStill);
   return (
     <div class={`glance${still ? " is-still" : ""}`}>
+      <Jump />
       <Hero g={g} still={still} onStill={() => setStill(!still)} notes={result.birth.notes} personName={personName} onRestart={onRestart} />
       {g.road.length > 1 && <Road g={g} />}
       {g.cards.length > 0 && <Cards cards={g.cards} />}
@@ -319,6 +320,21 @@ const MORE: readonly { id: string; ask: string; name: string }[] = [
   { id: "gene_keys", ask: "毎日見つめることは？", name: "遺伝子易経" },
   { id: "overview", ask: "ぜんぶ読みたい", name: "概要とコピー" },
 ];
+
+/** いちばん上に置く、くわしい分析への入り口。下の「もっと知りたくなったら」と同じ色にそろえる */
+function Jump() {
+  const order = ["overview", "western", "vedic", "esoteric", "numerology", "gene_keys"];
+  return (
+    <nav class="g-jump" aria-label="くわしい分析へ">
+      <span class="g-jump-label">くわしく見る</span>
+      <ul>
+        {order.map((id) => MORE.find((m) => m.id === id)!).map((m) => (
+          <li key={m.id}><a class={`m-${m.id}`} href={`#${m.id}`}>{m.id === "overview" ? "概要" : m.name}</a></li>
+        ))}
+      </ul>
+    </nav>
+  );
+}
 
 function More({ onRestart }: { onRestart: () => void }) {
   return (

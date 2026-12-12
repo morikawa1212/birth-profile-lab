@@ -902,7 +902,7 @@ test("計算すると、まず「ひと目で見る」画面が開き、触る�
 
   expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0);
   // くわしい画面と行き来できる
-  await page.getByRole("link", { name: /西洋占星術/ }).click();
+  await page.getByRole("link", { name: "どんな人？ 西洋占星術" }).click();
   await expect(page.getByRole("heading", { level: 1, name: "西洋占星術" })).toBeVisible();
   await page.getByRole("link", { name: "ひと目で見る" }).click();
   await expect(page.getByRole("heading", { level: 1, name: "あなたは、こんな人" })).toBeVisible();
@@ -1030,4 +1030,16 @@ test("PDFレポート: 体系ごとに作れ、配置の意味をまとめ、印
   await expect(page).not.toHaveTitle(/_西洋占星術/);
   await page.goto("./#report/unknown");
   await expect(page.getByRole("heading", { level: 1, name: "レポートが見つかりません" })).toBeVisible();
+});
+
+test("ひと目で見る: いちばん上から、概要と各体系の画面へすぐに移れる", async ({ page }) => {
+  await toResults(page, SYNTHETIC);
+  await page.goto("./#glance");
+  const jump = page.getByRole("navigation", { name: "くわしい分析へ" });
+  for (const [name, heading] of [["概要", "計算結果の概要"], ["西洋占星術", "西洋占星術"], ["インド占星術", "インド占星術"], ["秘教占星術", "秘教占星術"], ["数秘術", "数秘術"], ["遺伝子易経", "遺伝子易経"]] as const) {
+    await page.goto("./#glance");
+    await expect(jump.getByRole("link", { name, exact: true })).toBeInViewport();
+    await jump.getByRole("link", { name, exact: true }).click();
+    await expect(page.getByRole("heading", { level: 1, name: heading })).toBeVisible();
+  }
 });
