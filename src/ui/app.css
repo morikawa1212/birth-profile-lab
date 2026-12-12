@@ -217,6 +217,7 @@ span.graha { display: inline-flex; align-items: center; justify-content: center;
 .gk-edge-pearl { stroke: #8a7a3a; }
 .gk-circle { stroke-width: 2.5; fill: #fff; }
 .gk-node[role=button] { cursor: pointer; }
+.gk-hit { fill: transparent; pointer-events: all; }
 .gk-node-activation .gk-circle { stroke: #0b7a86; fill: #e8f4f5; }
 .gk-node-venus .gk-circle { stroke: #a0577a; fill: #f8ecf2; }
 .gk-node-pearl .gk-circle { stroke: #8a7a3a; fill: #f6f2e2; }

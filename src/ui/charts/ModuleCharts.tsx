@@ -197,6 +197,12 @@ export function GeneKeysChart({ module: m, content, report = false }: { module: 
           <g key={n.id} class={`gk-node gk-node-${n.path}${selected === n.items[0] ? " is-selected" : ""}`}
             {...(report ? {} : { role: "button", tabIndex: 0, "aria-label": `${name} ${valueOf(n.items[0]!)}`, "aria-pressed": selected === n.items[0], onClick: pick,
               onKeyDown: (e: KeyboardEvent) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); pick(); } } })}>
+            {/* 円の横の言葉を押しても選べるよう、円と言葉をまとめた見えない受け皿を置く */}
+            {rows > 0 && !report && (() => {
+              const x1 = n.side === "left" ? tx - GK_TEXT_W : n.x - GK_R, x2 = n.side === "left" ? n.x + GK_R : tx + GK_TEXT_W;
+              const y1 = Math.min(n.y - GK_R, top - GK_LH / 2), y2 = Math.max(n.y + GK_R, top + (rows - 0.5) * GK_LH);
+              return <rect x={x1} y={y1} width={x2 - x1} height={y2 - y1} class="gk-hit" />;
+            })()}
             <circle cx={n.x} cy={n.y} r={GK_R} class="gk-circle" />
             <text x={n.x} y={n.y - 11} class="gk-name" style={{ fontSize: `${Math.min(10.5, 56 / n.label.length)}px` }}>{n.label}</text>
             <text x={n.x} y={n.y + 9} class="gk-num">{valueOf(n.items[0]!)}</text>

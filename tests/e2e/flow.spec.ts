@@ -514,8 +514,17 @@ test("西洋・インド・遺伝子易経にもチャートがあり、選ぶ�
   await nav.getByRole("link", { name: "遺伝子易経", exact: true }).click();
   await expect(page.getByRole("img", { name: /遺伝子易経のチャート/ })).toBeVisible();
   await expect(page.getByRole("button", { name: /^天職・コア 26\.6$/ })).toBeVisible();
-  await page.getByRole("button", { name: /ライフワーク\s*38\.1/ }).click();
+  // 円の横に言葉が並ぶと押せる範囲の真ん中が円から外れるため、円そのものを押す
+  await page.getByRole("button", { name: /ライフワーク\s*38\.1/ }).locator(".gk-circle").click();
   await expect(page.locator(".body-panel")).toContainText("ライフワーク: 38.1");
+  // 解説データがあれば円の横に言葉が並び、言葉のあたりを押しても選べる
+  if (process.env.E2E_BASE) {
+    const evo = page.getByRole("button", { name: /^進化/ });
+    await evo.scrollIntoViewIfNeeded();
+    const c = (await evo.locator(".gk-circle").boundingBox())!;
+    await page.mouse.click(c.x + c.width + 30, c.y + c.height / 2);
+    await expect(page.locator(".body-panel")).toContainText("進化: 39.1");
+  }
 });
 
 test("プロンプトの長さ: 詳しくは上位モデルをすすめ、短くは主要な項目だけをコピーする", async ({ page }) => {
