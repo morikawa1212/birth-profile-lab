@@ -197,36 +197,39 @@ a.dictionary-link { text-decoration: none; min-height: 44px; padding: 8px 18px; 
 .rasi-bodies { display: flex; flex-wrap: wrap; gap: 4px; }
 .graha { min-width: 36px; min-height: 36px; padding: 0 4px; border: 1px solid #7c8796; border-radius: 50%; background: #fff; color: var(--text); font: inherit; font-size: 15px; cursor: pointer; }
 .graha small { font-size: 10px; vertical-align: super; }
+span.graha { display: inline-flex; align-items: center; justify-content: center; cursor: default; }
 .graha[aria-pressed=true] { background: var(--focus); }
 .rasi-center { grid-row: 2 / 4; grid-column: 2 / 4; display: flex; flex-direction: column; align-items: center; justify-content: center; color: var(--sub); }
 .rasi-center small { font-size: 13px; }
 /* 遺伝子易経のチャート */
-.gk-chart { display: block; width: 100%; max-width: 480px; height: auto; margin: 0 auto 8px; }
-.gk-ring { fill: none; stroke: var(--line); stroke-width: 1; stroke-dasharray: 2 4; }
-.gk-edge { stroke-width: 2; }
+.gk-chart { display: block; width: 100%; max-width: 460px; height: auto; margin: 0 auto 8px; }
+.gk-edge { fill: none; stroke-width: 2.5; stroke-linejoin: round; }
 .gk-edge-activation { stroke: #0b7a86; }
 .gk-edge-venus { stroke: #a0577a; }
 .gk-edge-pearl { stroke: #8a7a3a; }
 .gk-circle { stroke-width: 2.5; fill: #fff; }
-.gk-node { cursor: pointer; }
+.gk-node[role=button] { cursor: pointer; }
 .gk-node-activation .gk-circle { stroke: #0b7a86; fill: #e8f4f5; }
 .gk-node-venus .gk-circle { stroke: #a0577a; fill: #f8ecf2; }
 .gk-node-pearl .gk-circle { stroke: #8a7a3a; fill: #f6f2e2; }
-.gk-node-core .gk-circle { stroke: none; fill: url(#gk-core); }
-.gk-node-lw .gk-circle { stroke: none; fill: url(#gk-lw); }
-.gk-node-purpose .gk-circle { stroke: none; fill: url(#gk-purpose); }
-.gk-arc { fill: none; stroke-width: 3; pointer-events: none; }
-.gk-arc-activation { stroke: #0b7a86; }
-.gk-arc-venus { stroke: #a0577a; }
-.gk-arc-pearl { stroke: #8a7a3a; }
-.gk-stop-activation { stop-color: #cfe9ec; }
-.gk-stop-pearl { stop-color: #ece2bd; }
-.gk-stop-venus { stop-color: #f2d7e4; }
+.gk-node-core .gk-circle { fill: url(#gk-core); stroke: url(#gk-core-line); stroke-width: 3; }
+.gk-node-lw .gk-circle { fill: url(#gk-lw); stroke: url(#gk-lw-line); stroke-width: 3; }
+.gk-node-purpose .gk-circle { fill: url(#gk-purpose); stroke: url(#gk-purpose-line); stroke-width: 3; }
+.gk-stop-activation { stop-color: #d9eef0; }
+.gk-stop-pearl { stop-color: #f0e8c9; }
+.gk-stop-venus { stop-color: #f4e0ea; }
+.gk-lstop-activation { stop-color: #0b7a86; }
+.gk-lstop-pearl { stop-color: #8a7a3a; }
+.gk-lstop-venus { stop-color: #a0577a; }
 .gk-node.is-selected .gk-circle { fill: #ffe7a8; }
 .gk-node:focus { outline: none; }
 .gk-node:focus-visible .gk-circle { stroke: var(--focus); stroke-width: 4; }
-.gk-name { font-size: 9px; fill: var(--sub); text-anchor: middle; dominant-baseline: central; pointer-events: none; }
-.gk-num { font-size: 17px; font-weight: 700; fill: var(--text); text-anchor: middle; dominant-baseline: central; font-variant-numeric: tabular-nums; pointer-events: none; }
+.gk-name { font-size: 12px; fill: #434b5c; text-anchor: middle; dominant-baseline: central; pointer-events: none; }
+.gk-num { font-size: 23px; font-weight: 700; fill: var(--text); text-anchor: middle; dominant-baseline: central; font-variant-numeric: tabular-nums; pointer-events: none; }
+.gk-tag { font-size: 10px; font-weight: 700; fill: #5b6270; text-anchor: middle; dominant-baseline: central; pointer-events: none; }
+.gk-word { fill: var(--text); dominant-baseline: central; pointer-events: none; }
+.gk-line { font-weight: 700; fill: #075f68; text-anchor: middle; dominant-baseline: central; pointer-events: none; }
+.gk-word-2 { font-weight: 700; }
 .gk-key { font-weight: 700; }
 .gk-key-activation { color: #0b7a86; }
 .gk-key-venus { color: #a0577a; }
@@ -242,7 +245,6 @@ a.dictionary-link { text-decoration: none; min-height: 44px; padding: 8px 18px; 
   .body-panel .table { grid-template-columns: 1fr; gap: 0; }
   .body-panel .table dd { margin-bottom: 8px; }
 }
-.gk-node:focus-visible .gk-arc { stroke: var(--focus); stroke-width: 4; }
 .prompt-length { border: 0; margin: 0 0 6px; padding: 0; display: flex; flex-wrap: wrap; gap: 4px 18px; align-items: center; }
 .prompt-length legend { font-size: 15.5px; font-weight: 700; padding: 0; margin-bottom: 2px; float: left; width: 100%; }
 .prompt-length label { display: inline-flex; align-items: center; gap: 8px; min-height: 40px; font-weight: 400; }
@@ -341,7 +343,7 @@ a.dictionary-link { text-decoration: none; min-height: 44px; padding: 8px 18px; 
 .report-cover h1 { margin: 0 0 4px; font-size: 32px; }
 .report-person { margin: 0 0 8px; font-size: 20px; font-weight: 700; }
 .report-section { margin-top: 32px; }
-.report-section > h2, .report-section > .synthesis-card > h2, .report-part > h2 { margin: 0 0 14px; padding-bottom: 6px; border-bottom: 2px solid var(--accent); font-size: 22px; }
+.report-section > h2, .report-section > .synthesis-card > h2, .report-chart > .card > h2, .report-part > h2 { margin: 0 0 14px; padding-bottom: 6px; border-bottom: 2px solid var(--accent); font-size: 22px; }
 .report-section > .card { border: 0; padding: 0; }
 .report-part { margin-top: 32px; }
 .report .table-scroll table { min-width: 0; }
@@ -381,4 +383,15 @@ a.dictionary-link { text-decoration: none; min-height: 44px; padding: 8px 18px; 
   .table-scroll { overflow: visible; border: 0; }
   .table-scroll table { min-width: 0; }
   a { color: inherit; text-decoration: none; }
+}
+/* レポートのチャート。表紙と同じページに収まる大きさにする */
+.report-chart .gk-chart { max-width: 400px; }
+.report-chart .chart, .report-chart .rasi-grid { max-width: 420px; }
+@media print {
+  .report-chart { break-inside: avoid; }
+  /* 遺伝子易経のチャートは縦に長いので、表紙の次のページに1枚で載せる */
+  .report-chart-gene_keys { break-before: page; }
+  .report-chart .gk-chart { max-width: 86mm; }
+  .report-chart .chart, .report-chart .rasi-grid { max-width: 120mm; }
+  .report-chart .graha { min-width: 0; min-height: 0; width: 28px; height: 28px; }
 }

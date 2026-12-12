@@ -21,6 +21,8 @@ import { HouseNote, SettingsTable } from "./Results";
 import type { WesternData } from "../../modules/western/index";
 import type { EsotericData } from "../../modules/esoteric/index";
 import { ExtLink } from "../ExtLink";
+import { GeneKeysChart, VedicChart, WesternChart } from "../charts/ModuleCharts";
+import { EsotericReportChart } from "./Esoteric";
 
 const SITE = "https://morikawatakashi.com/profile-lab/";
 
@@ -88,6 +90,7 @@ export function ReportScreen({ result, moduleId, summary, personName, content }:
           <PlaceNote module={m} />
           {moduleId === "gene_keys" && <p class="notice">{NOT_OFFICIAL}公式サイト(日本語): <ExtLink href={OFFICIAL_URL}>{OFFICIAL_URL}</ExtLink></p>}
         </header>
+        <ReportChart module={m} content={content} />
         <ReportBody module={m} content={content} />
         <section class="report-section">
           <h2>{moduleSources(moduleId, content).length ? "計算の方法と出典" : "計算の方法"}</h2>
@@ -98,6 +101,17 @@ export function ReportScreen({ result, moduleId, summary, personName, content }:
       </article>
     </div>
   );
+}
+
+/** 表紙のあとに置くチャート。数秘術にはチャートがない */
+function ReportChart({ module: m, content }: { module: ModuleResult; content: ContentMap }) {
+  if (!m.data) return null;
+  const chart = m.moduleId === "western" ? <WesternChart module={m} content={content} report />
+    : m.moduleId === "vedic" ? <VedicChart module={m} content={content} report />
+    : m.moduleId === "esoteric" ? <EsotericReportChart data={m.data as EsotericData} />
+    : m.moduleId === "gene_keys" ? <GeneKeysChart module={m} content={content} report />
+    : null;
+  return chart && <section class={`report-section report-chart report-chart-${m.moduleId}`}>{chart}</section>;
 }
 
 function ReportBody({ module: m, content }: { module: ModuleResult; content: ContentMap }) {

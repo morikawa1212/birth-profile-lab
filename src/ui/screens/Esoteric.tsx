@@ -85,6 +85,21 @@ export function EsotericChart({ data, content }: { data: EsotericData; content: 
   );
 }
 
+/** レポート用のチャート。秘教的支配星で描き、押して読む部分は出さない */
+export function EsotericReportChart({ data }: { data: EsotericData }) {
+  const ruler = data.points.asc?.rulers.esoteric;
+  const legend = !ruler ? ["生まれた場所がないため、牡羊座を左に置いています。"]
+    : ruler === "vulcan" ? ["太い線がASCです。", `${RULER_LABELS.esoteric}のヴァルカンは位置が分からないため、描いていません。`]
+    : ["太い線がASCです。", `枠で囲んだ星が、ASCの${RULER_LABELS.esoteric}（${BODY_LABELS[ruler]}）です。`];
+  return (
+    <section class="card" aria-labelledby="eso-report-chart-title">
+      <h2 id="eso-report-chart-title">チャート</h2>
+      <ChartWheel data={data} scheme="esoteric" selected={null} />
+      <div class="note chart-legend"><Lines text={[...legend, "「地」は地球で、太陽の正反対に置いています。"]} /></div>
+    </section>
+  );
+}
+
 export function EsotericSynthesisCard({ data, content }: { data: EsotericData; content: ContentMap }) {
   return <SynthesisCard id="eso" build={(level) => buildSynthesis(data, content, level)}
     {...(data.ascMissing ? { notice: "出生地がないため、ASCとハウスは表示していません。出生地を入れると、魂の目的まで読めます。" } : {})} />;
@@ -150,7 +165,7 @@ export function LearnLinks({ content }: { content: ContentMap }) {
 }
 
 /** 出生チャート。共通の円形チャートに、支配星の強調と ASC への点線を重ねる */
-function ChartWheel({ data, scheme, selected, onSelect }: { data: EsotericData; scheme: RulerScheme; selected: EsotericBody | null; onSelect: (b: EsotericBody) => void }) {
+function ChartWheel({ data, scheme, selected, onSelect }: { data: EsotericData; scheme: RulerScheme; selected: EsotericBody | null; onSelect?: (b: EsotericBody) => void }) {
   const asc = data.points.asc;
   const ruler = asc ? asc.rulers[scheme] : null;
   const points = (Object.keys(data.bodies) as EsotericBody[]).flatMap((b) => {
@@ -161,6 +176,6 @@ function ChartWheel({ data, scheme, selected, onSelect }: { data: EsotericData; 
   return (
     <Wheel title={`秘教占星術の出生チャート。${asc ? `ASCは${asc.position.sign}。` : ""}${points.map((p) => BODY_LABELS[p.id as EsotericBody]).join("、")}`}
       points={points} cusps={data.houses.status === "calculated" ? data.houses.cusps : null} asc={asc?.position.longitude ?? null}
-      linkFrom={ruler} selected={selected} onSelect={(id) => onSelect(id as EsotericBody)} />
+      linkFrom={ruler} selected={selected} onSelect={onSelect && ((id) => onSelect(id as EsotericBody))} />
   );
 }

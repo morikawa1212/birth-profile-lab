@@ -53,7 +53,8 @@ export function Wheel({ title, points, cusps, asc, mc, aspects, linkFrom, select
   /** この天体から ASC へ点線を引く */
   linkFrom?: string | null;
   selected: string | null;
-  onSelect: (id: string) => void;
+  /** ないときは天体を押せない図にする(PDFレポート用) */
+  onSelect?: ((id: string) => void) | undefined;
 }) {
   const origin = asc ?? 0;
   const xy = (lon: number, r: number): [number, number] => {
@@ -115,8 +116,8 @@ export function Wheel({ title, points, cusps, asc, mc, aspects, linkFrom, select
         const [nx, ny] = xy(l.at, r + GLYPH_R);
         return (
           <g key={p.id} class={`body${p.emphasized ? " is-ruler" : ""}${selected === p.id ? " is-selected" : ""}${p.derived ? " is-earth" : ""}`}
-            role="button" tabIndex={0} aria-label={p.label} aria-pressed={selected === p.id}
-            onClick={() => onSelect(p.id)} onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); onSelect(p.id); } }}>
+            {...(onSelect ? { role: "button", tabIndex: 0, "aria-label": p.label, "aria-pressed": selected === p.id, onClick: () => onSelect(p.id),
+              onKeyDown: (e: KeyboardEvent) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); onSelect(p.id); } } } : {})}>
             <line x1={mx} y1={my} x2={nx} y2={ny} class="pointer" />
             <circle cx={x} cy={y} r={GLYPH_R} class="body-bg" />
             <text x={x} y={y} class="body-label">{p.glyph}</text>

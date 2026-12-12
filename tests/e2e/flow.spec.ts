@@ -1008,6 +1008,18 @@ test("PDFレポート: 体系ごとに作れ、配置の意味をまとめ、印
   await expect(page.locator(".report-item-title", { hasText: "ライフワーク" })).toContainText("38.1");
   // 解説データは本番にだけある
   if (process.env.E2E_BASE) await expect(page.getByRole("heading", { name: /^第38の鍵/ })).toBeVisible();
+  // チャートも載る。レポートでは押して読む部分を出さない
+  const gkChart = page.getByRole("img", { name: /遺伝子易経のチャート/ });
+  await expect(gkChart).toBeVisible();
+  await expect(gkChart.getByRole("button")).toHaveCount(0);
+  await expect(page.locator(".report-chart")).not.toContainText("スフィアを選ぶと");
+  // 解説データがあれば、枠に心の闇・天の才・天の光と、ラインの名前が出る
+  if (process.env.E2E_BASE) {
+    await expect(gkChart).toHaveAttribute("aria-label", /ライフワーク 38\.1\(苦闘、粘り強さ、名誉\)/);
+    await expect(page.locator(".report-chart .gk-line").first()).toHaveText("「創造する人」");
+    await expect(page.locator(".report-chart .gk-line", { hasText: "天職「" })).toHaveCount(1);
+    await expect(page.locator(".report-chart .gk-line", { hasText: "コア「" })).toHaveCount(1);
+  }
   await expect(page).toHaveTitle("出生プロフィール_遺伝子易経");
   await page.getByRole("button", { name: "PDFで保存する" }).click();
   expect(await page.evaluate(() => (window as unknown as { printed: number }).printed)).toBe(1);
@@ -1017,7 +1029,18 @@ test("PDFレポート: 体系ごとに作れ、配置の意味をまとめ、印
   await expect(page.locator(".site-header")).toBeHidden();
   await expect(page.locator(".report-tools")).toBeHidden();
   await expect(page.locator(".report-cover h1")).toBeVisible();
+  await expect(page.locator(".report-chart .gk-chart")).toBeVisible();
   await page.emulateMedia({ media: "screen" });
+
+  // 占星術のレポートにもチャートがあり、数秘術にはない
+  for (const [id, name] of [["western", /西洋占星術の出生チャート/], ["vedic", /ラーシ・チャート/], ["esoteric", /秘教占星術の出生チャート/]] as const) {
+    await page.goto(`./#report/${id}`);
+    await expect(page.locator(".report-chart").getByRole(id === "vedic" ? "group" : "img", { name })).toBeVisible();
+    await expect(page.locator(".report-chart")).not.toContainText("押すと");
+  }
+  await page.goto("./#report/numerology");
+  await expect(page.locator(".report-cover h1")).toBeVisible();
+  await expect(page.locator(".report-chart")).toHaveCount(0);
 
   // 西洋占星術は、天体ごとの項目と、2回目からは同じ解説を繰り返さない案内
   await page.goto("./#report/western");
