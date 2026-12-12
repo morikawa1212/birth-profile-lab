@@ -48,9 +48,9 @@ export function ReportScreen({ result, moduleId, summary, personName, content }:
   const label = m ? MODULE_LABELS[m.moduleId]! : "";
   useEffect(() => {
     if (!label) return;
-    // 保存する PDF のファイル名は、ページの題名から付けられる
+    // 保存する PDF のファイル名は、ページの題名から付けられる。名前があれば名前を先頭にする
     const before = document.title;
-    document.title = ["出生プロフィール", label, personName].filter(Boolean).join("_");
+    document.title = [personName.trim() || "出生プロフィール", label].join("_");
     return () => { document.title = before; };
   }, [label, personName]);
   if (!m) return <section><h1 tabIndex={-1}>レポートが見つかりません</h1><a href="#overview">概要へ戻る</a></section>;

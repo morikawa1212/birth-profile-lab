@@ -12,7 +12,7 @@ test("PDFレポート: 保存した名前が題名と表紙に入り、戻る・
   await openOverview(page);
   await page.getByRole("link", { name: "西洋占星術のレポート" }).click();
   await expect(page.locator(".report-cover h1")).toHaveText("西洋占星術");
-  await expect(page).toHaveTitle("出生プロフィール_西洋占星術_テスト花子");
+  await expect(page).toHaveTitle("テスト花子_西洋占星術");
   await expect(page.locator(".report-person")).toHaveText("テスト花子");
   await expect(page.locator(".report-cover")).toContainText("12:00");
 
@@ -24,13 +24,13 @@ test("PDFレポート: 保存した名前が題名と表紙に入り、戻る・
 
   await page.reload();
   await expect(page.locator(".report-cover h1")).toHaveText("西洋占星術");
-  await expect(page).toHaveTitle("出生プロフィール_西洋占星術_テスト花子");
+  await expect(page).toHaveTitle("テスト花子_西洋占星術");
   await expect(page.locator(".report-cover")).toContainText("12:00");
 
   // 体系を切り替えると、題名も切り替わる
   await page.goto("./#report/vedic");
   await expect(page.locator(".report-cover h1")).toHaveText("インド占星術");
-  await expect(page).toHaveTitle("出生プロフィール_インド占星術_テスト花子");
+  await expect(page).toHaveTitle("テスト花子_インド占星術");
 });
 
 test("PDFレポート: 時刻不明・出生地わからないでも5つの体系のレポートを開け、0時0分で計算したことを表紙に書く", async ({ page }) => {
