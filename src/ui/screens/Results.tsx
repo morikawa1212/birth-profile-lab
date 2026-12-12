@@ -22,6 +22,7 @@ import { SourcesCard } from "../Sources";
 import { moduleSynthesis, overviewSynthesis } from "../moduleSynthesis";
 import { SynthesisCard } from "./Synthesis";
 import { SphereLines } from "../charts/SphereLines";
+import { canReport } from "./Report";
 
 export function OfficialNote() {
   return <p class="notice">{NOT_OFFICIAL}<ExtLink href={OFFICIAL_URL}>公式サイト(日本語)</ExtLink>をご覧ください。</p>;
@@ -51,6 +52,7 @@ export function ResultsScreen({ result, tab, time, placeLabel, personName = "", 
       {active === "overview"
         ? <Overview result={result} content={content} />
         : <ModuleView key={active} module={result.modules[active]!} content={content} />}
+      <ReportLinks modules={result.modules} active={active} />
       {(active === "overview" || result.modules[active]!.status !== "unavailable") && (
         <section class="copy-section" aria-labelledby="copy-title">
           <h2 id="copy-title">分析結果をコピーする</h2>
@@ -92,6 +94,21 @@ export function ResultsScreen({ result, tab, time, placeLabel, personName = "", 
       {active !== "overview" && <ModuleReference module={result.modules[active]!} content={content} />}
       <SessionInvite />
       <div class="actions"><button type="button" class="btn secondary" onClick={onRestart}>入力をやり直す</button></div>
+    </section>
+  );
+}
+
+/** 体系ごとの PDF レポートへの入り口。概要では計算できた体系をすべて、体系の画面ではその体系だけを出す */
+function ReportLinks({ modules, active }: { modules: CalcResult["modules"]; active: string }) {
+  const ids = (active === "overview" ? [...MODULE_ORDER] : [active]).filter((id) => canReport(modules[id]));
+  if (!ids.length) return null;
+  return (
+    <section class="report-links" aria-labelledby="report-links-title">
+      <h2 id="report-links-title">PDFレポートにする</h2>
+      <p class="note">{active === "overview" ? "体系ごとに、総合的な読み解きと、一つひとつの配置の意味を、レポートにまとめます。" : `${MODULE_LABELS[active]}の総合的な読み解きと、一つひとつの配置の意味を、レポートにまとめます。`}画面で読めて、PDFとして保存できます。</p>
+      <div class="prompt-buttons">
+        {ids.map((id) => <a key={id} class="btn secondary" href={`#report/${id}`}>{MODULE_LABELS[id]}のレポート</a>)}
+      </div>
     </section>
   );
 }

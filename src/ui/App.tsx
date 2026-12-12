@@ -11,6 +11,7 @@ import { fromSaved, InputScreen, type InputState } from "./screens/Input";
 import { GlanceScreen } from "./glance/Glance";
 import { InstallScreen } from "./screens/Install";
 import { ResultsScreen } from "./screens/Results";
+import { ReportScreen } from "./screens/Report";
 import { BUILD_VERSION, HP_URL, SOURCE_URL } from "./site";
 import { ExtLink } from "./ExtLink";
 import { clearSession, MAX_PEOPLE, readPeople, readSession, removePerson, savePerson, writeSession, type SavedPerson } from "./storage";
@@ -63,7 +64,7 @@ export function App() {
   useEffect(() => void loadContent().then(setContent), []);
 
   const [route, itemId] = hash.split("/");
-  const view = route === "about" ? "about" : route === "install" ? "install" : result && route !== OTHER ? (itemId ? "detail" : "results") : restoring ? "restoring" : stage;
+  const view = route === "about" ? "about" : route === "install" ? "install" : result && route !== OTHER ? (route === "report" ? "report" : itemId ? "detail" : "results") : restoring ? "restoring" : stage;
   const isOther = !!result && route === OTHER;
   const viewKey = `${view}:${hash}`;
   useEffect(() => {
@@ -177,6 +178,7 @@ export function App() {
         {view === "results" && result && isGlance(route) && <GlanceScreen result={result} personName={personName} content={content} onRestart={restart} />}
         {view === "results" && result && !isGlance(route) && <ResultsScreen result={result} tab={route || "overview"} {...(draft?.time ? { time: draft.time } : {})} placeLabel={placeLabel} personName={personName} content={content} onRestart={restart} />}
         {view === "detail" && result && <DetailScreen result={result} moduleId={route!} itemId={itemId!} content={content} />}
+        {view === "report" && result && <ReportScreen result={result} moduleId={itemId ?? ""} summary={{ birth: result.birth, placeLabel, ...(draft?.time ? { time: draft.time } : {}) }} personName={personName} content={content} />}
         {view === "about" && <AboutScreen hasResult={!!result} result={result} content={content} />}
         {view === "install" && <InstallScreen hasResult={!!result} />}
       </main>

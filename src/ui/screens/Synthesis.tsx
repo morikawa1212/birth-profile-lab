@@ -20,7 +20,7 @@ export function LevelSwitch() {
   );
 }
 
-export function SynthesisCard({ id, build, notice }: { id: string; build: (level: Level) => readonly SynthesisSection[]; notice?: string }) {
+export function SynthesisCard({ id, build, notice, showSwitch = true }: { id: string; build: (level: Level) => readonly SynthesisSection[]; notice?: string; showSwitch?: boolean }) {
   const level = useLevel();
   const sections = build(level);
   // 解説データを読み込めなかったときは、見出しだけの空のカードを出さない
@@ -28,7 +28,7 @@ export function SynthesisCard({ id, build, notice }: { id: string; build: (level
   return (
     <section class="card synthesis-card" aria-labelledby={`${id}-synthesis-title`}>
       <h2 id={`${id}-synthesis-title`}>総合的な読み解き</h2>
-      <LevelSwitch />
+      {showSwitch && <LevelSwitch />}
       {notice && <p class="notice">{notice}</p>}
       {sections.map((s) => (
         <section key={s.heading} class="synthesis-section">

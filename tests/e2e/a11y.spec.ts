@@ -30,6 +30,14 @@ test("他の人のプロフィールを見る画面", async ({ page }) => {
   await expect(page.getByRole("heading", { level: 1, name: "他の人のプロフィールを見る" })).toBeVisible();
   await check(page);
 });
+test("PDFレポート", async ({ page }) => {
+  await toResults(page, SYNTHETIC);
+  for (const id of ["western", "vedic", "esoteric", "gene_keys", "numerology"]) {
+    await page.goto(`./#report/${id}`);
+    await expect(page.locator(".report-cover h1")).toBeVisible();
+    await check(page);
+  }
+});
 test("このサイトについて", async ({ page }) => { await page.goto("./#about"); await check(page); });
 test("ホーム画面に追加", async ({ page }) => { await page.goto("./#install"); await check(page); });
 test("遺伝子易経のラインの解説を開いた状態", async ({ page }) => {

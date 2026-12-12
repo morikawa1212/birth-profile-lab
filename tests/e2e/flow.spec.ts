@@ -988,3 +988,46 @@ test("他の人のプロフィールも見る: どの結果の画面でも上に
   await openOverview(page);
   await expect(page.getByText("表示中: テスト花子")).toBeVisible();
 });
+
+test("PDFレポート: 体系ごとに作れ、配置の意味をまとめ、印刷の画面を開ける", async ({ page }) => {
+  await page.addInitScript(() => { (window as unknown as { printed: number }).printed = 0; window.print = () => { (window as unknown as { printed: number }).printed++; }; });
+  await toResults(page, SYNTHETIC);
+  // 概要には、計算できた体系ごとのレポートが並ぶ
+  for (const name of ["西洋占星術", "インド占星術", "秘教占星術", "遺伝子易経", "数秘術"]) {
+    await expect(page.getByRole("link", { name: `${name}のレポート` })).toHaveAttribute("href", /#report\//);
+  }
+  // 体系の画面には、その体系のレポートだけがある
+  await page.getByRole("link", { name: "遺伝子易経", exact: true }).first().click();
+  await expect(page.locator(".report-links a")).toHaveCount(1);
+  await page.getByRole("link", { name: "遺伝子易経のレポート" }).click();
+  await expect(page.getByRole("heading", { level: 1, name: "遺伝子易経" })).toBeVisible();
+  await expect(page.getByText("2000-01-01")).toBeVisible();
+  // 持っている鍵が、一覧と一つずつの項目の両方にある
+  await expect(page.getByRole("heading", { name: "鍵の一覧" })).toBeVisible();
+  await expect(page.locator(".report-item")).toHaveCount(12);
+  await expect(page.locator(".report-item-title", { hasText: "ライフワーク" })).toContainText("38.1");
+  // 解説データは本番にだけある
+  if (process.env.E2E_BASE) await expect(page.getByRole("heading", { name: /^第38の鍵/ })).toBeVisible();
+  await expect(page).toHaveTitle("出生プロフィール_遺伝子易経");
+  await page.getByRole("button", { name: "PDFで保存する" }).click();
+  expect(await page.evaluate(() => (window as unknown as { printed: number }).printed)).toBe(1);
+
+  // 印刷では、サイトの上下と操作の部分を出さない
+  await page.emulateMedia({ media: "print" });
+  await expect(page.locator(".site-header")).toBeHidden();
+  await expect(page.locator(".report-tools")).toBeHidden();
+  await expect(page.locator(".report-cover h1")).toBeVisible();
+  await page.emulateMedia({ media: "screen" });
+
+  // 西洋占星術は、天体ごとの項目と、2回目からは同じ解説を繰り返さない案内
+  await page.goto("./#report/western");
+  await expect(page.getByRole("heading", { level: 1, name: "西洋占星術" })).toBeVisible();
+  await expect(page.locator(".report-item-title", { hasText: "太陽" }).first()).toContainText("山羊座");
+  expect(await page.locator(".report-item").count()).toBeGreaterThan(12);
+  // 戻ると、ページの題名も元に戻る
+  await page.getByRole("link", { name: "西洋占星術の結果へ戻る" }).click();
+  await expect(page.getByRole("heading", { level: 1, name: "西洋占星術" })).toBeVisible();
+  await expect(page).not.toHaveTitle(/_西洋占星術/);
+  await page.goto("./#report/unknown");
+  await expect(page.getByRole("heading", { level: 1, name: "レポートが見つかりません" })).toBeVisible();
+});

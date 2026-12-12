@@ -18,11 +18,16 @@ export interface BirthSummary {
   placeLabel: string;
 }
 
-function birthText({ birth, time, placeLabel }: BirthSummary): string {
+/** 出生情報の項目と値。コピーの文章とレポートで同じ表記にする */
+export function birthRows({ birth, time, placeLabel }: BirthSummary): [string, string][] {
   const timeText = birth.timeAccuracy === "unknown" ? (birth.jdUt === null ? "不明" : "不明(0時0分として計算)") : `${time ?? ""}${birth.timeAccuracy === "approximate" ? "(おおよそ)" : ""}`;
-  const lines = ["【出生情報】", `生年月日: ${birth.isoDate}`, `出生時刻: ${timeText}`, `出生地: ${placeLabel || "指定なし"}`];
-  if (birth.timezone && birth.utc) lines.push(`タイムゾーン: ${birth.timezone}`);
-  return lines.join("\n");
+  const rows: [string, string][] = [["生年月日", birth.isoDate], ["出生時刻", timeText], ["出生地", placeLabel || "指定なし"]];
+  if (birth.timezone && birth.utc) rows.push(["タイムゾーン", birth.timezone]);
+  return rows;
+}
+
+function birthText(summary: BirthSummary): string {
+  return ["【出生情報】", ...birthRows(summary).map(([k, v]) => `${k}: ${v}`)].join("\n");
 }
 
 /** 一覧に添える短い解説。秘教占星術の ASC・太陽・月は、星座の解説のうち役割に合う句を使う */
