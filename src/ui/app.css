@@ -406,3 +406,14 @@ span.graha { display: inline-flex; align-items: center; justify-content: center;
   .report-chart .chart, .report-chart .rasi-grid { max-width: 120mm; }
   .report-chart .graha { min-width: 0; min-height: 0; width: 28px; height: 28px; }
 }
+
+/* 遺伝子易経の見方(はじめての方へ) */
+.gk-guide-part + .gk-guide-part { margin-top: 10px; }
+.gk-guide details.gk-guide-part > summary { font-weight: 700; cursor: pointer; padding: 6px 0; }
+.gk-guide-list { margin: 8px 0 0; }
+.gk-guide-list dt { font-weight: 700; margin-top: 10px; }
+.gk-guide-list dd { margin: 2px 0 0; }
+.gk-guide-path { margin-top: 14px; }
+.gk-guide-path h4 { margin: 0 0 4px; font-size: 1.05em; }
+.report .gk-guide-part h3 { margin: 16px 0 6px; }
+@media print { .gk-guide-path, .gk-guide-list dd { break-inside: avoid; } }

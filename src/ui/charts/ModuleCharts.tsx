@@ -136,7 +136,7 @@ export function keyStages(item: ResultItem | undefined, content: ContentMap): st
 }
 /** そのスフィアでのラインの名前(「創造する人」など)。解説がなければ空 */
 export function sphereLineName(sphere: string, item: ResultItem | undefined, content: ContentMap): string {
-  const line = item?.contentKeys.find((k) => /^gk\.line\.\d$/.test(k))?.slice(8);
+  const line = (item?.value as { line?: number } | undefined)?.line;
   return line ? lineName(content.get(`gk.sphere.${sphere}.line.${line}`)?.title) ?? "" : "";
 }
 

@@ -23,6 +23,7 @@ import type { EsotericData } from "../../modules/esoteric/index";
 import { ExtLink } from "../ExtLink";
 import { GeneKeysChart, VedicChart, WesternChart } from "../charts/ModuleCharts";
 import { EsotericReportChart } from "./Esoteric";
+import { GeneKeysGuide } from "../charts/GeneKeysGuide";
 
 const SITE = "https://morikawatakashi.com/profile-lab/";
 
@@ -31,8 +32,8 @@ const ITEMS_HEADING: Readonly<Record<string, string>> = {
   western: "天体と感受点の意味", vedic: "惑星と月の宿の意味", esoteric: "魂の方向性と支配星の意味", gene_keys: "あなたが持っている鍵", numerology: "数の意味",
 };
 
-/** 遺伝子易経は、鍵の解説を先に、スフィアとラインの説明をあとに読む */
-const GK_ORDER = [/^gk\.key\./, /^gk\.sphere\.[a-z_]+\.line\./, /^gk\.sphere\.[a-z_]+$/, /^gk\.line\./];
+/** 遺伝子易経は、スフィアの説明(「ライフワークとは」など)を先に、鍵の解説、スフィアでのラインの順に読む */
+const GK_ORDER = [/^gk\.sphere\.[a-z_]+$/, /^gk\.key\./, /^gk\.sphere\.[a-z_]+\.line\./];
 const ordered = (moduleId: string, keys: readonly string[]): string[] =>
   moduleId === "gene_keys" ? GK_ORDER.flatMap((re) => keys.filter((k) => re.test(k))) : [...keys];
 
@@ -127,6 +128,7 @@ function ReportBody({ module: m, content }: { module: ModuleResult; content: Con
           <SynthesisCard id={`report-${m.moduleId}`} build={(l) => moduleSynthesis(m, content, l)} showSwitch={false} />
         </section>
       )}
+      {m.moduleId === "gene_keys" && m.data ? <GeneKeysGuide content={content} report /> : null}
       {m.moduleId === "gene_keys" && m.data ? <GeneKeysSummary module={m} content={content} /> : null}
       {m.moduleId === "numerology" && m.data ? <NumerologyTrace data={m.data as NumerologyData} /> : null}
       <section class="report-section">

@@ -17,6 +17,7 @@ import { DICTIONARY_SEARCH_URL, INQUIRY_URL, NOT_OFFICIAL, OFFICIAL_URL, SESSION
 import { ExtLink } from "../ExtLink";
 import { useLevel } from "../readingLevel";
 import { ActivationLines } from "../charts/ActivationLines";
+import { GeneKeysGuide } from "../charts/GeneKeysGuide";
 import { ReadingOrder } from "../charts/ReadingOrder";
 import { SourcesCard } from "../Sources";
 import { moduleSynthesis, overviewSynthesis } from "../moduleSynthesis";
@@ -229,6 +230,7 @@ function ModuleView({ module: m, content }: { module: ModuleResult; content: Con
       {m.moduleId === "vedic" && m.data && !m.items.some((i) => i.id === "lagna") ? <p class="notice">出生地がないため、ラグナと室は保留しています。</p> : null}
       {READING_MODULES.has(m.moduleId) && m.data ? <SynthesisCard id={m.moduleId} build={(l) => moduleSynthesis(m, content, l)} /> : null}
       {m.moduleId === "western" && m.data ? <WesternChart module={m} content={content} /> : null}
+      {m.moduleId === "gene_keys" && m.data ? <GeneKeysGuide content={content} /> : null}
       {m.moduleId === "gene_keys" && m.data ? <ReadingOrder module={m} content={content} /> : null}
       {m.moduleId === "gene_keys" && m.data ? <GeneKeysChart module={m} content={content} /> : null}
       {m.moduleId === "gene_keys" && m.data ? <ActivationLines module={m} content={content} /> : null}

@@ -56,7 +56,7 @@ function compute(jd: number, eph: EphemerisService): { items: ResultItem[]; data
       id: s.id, group: s.group, label: s.label,
       value: { key: k.key, line: k.line },
       display: k.value,
-      contentKeys: [`gk.sphere.${s.id}`, `gk.key.${k.key}`, `gk.line.${k.line}`, `gk.sphere.${s.id}.line.${k.line}`, ...(OTHER_PATH[s.id] ? [`gk.sphere.${OTHER_PATH[s.id]}.line.${k.line}`] : [])],
+      contentKeys: [`gk.sphere.${s.id}`, `gk.key.${k.key}`, `gk.sphere.${s.id}.line.${k.line}`, ...(OTHER_PATH[s.id] ? [`gk.sphere.${OTHER_PATH[s.id]}.line.${k.line}`] : [])],
     };
   });
   return { items, data: { designJdUt: design, daysBeforeBirth: jd - design, spheres } };
