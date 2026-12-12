@@ -202,7 +202,15 @@ span.graha { display: inline-flex; align-items: center; justify-content: center;
 .rasi-center { grid-row: 2 / 4; grid-column: 2 / 4; display: flex; flex-direction: column; align-items: center; justify-content: center; color: var(--sub); }
 .rasi-center small { font-size: 13px; }
 /* 遺伝子易経のチャート */
-.gk-chart { display: block; width: 100%; max-width: 460px; height: auto; margin: 0 auto 8px; }
+.gk-chart { display: block; width: 100%; max-width: 860px; height: auto; margin: 0 auto 8px; }
+.gk-scroll { overflow-x: auto; }
+.gk-scroll-hint { display: none; }
+@media (max-width: 640px) {
+  /* スマホでは文字が小さくなりすぎないよう、図を広いまま横にずらして見る */
+  .gk-scroll .gk-chart { min-width: 580px; }
+  .gk-scroll-hint { display: block; margin: 0 0 6px; }
+}
+.gk-ring { fill: none; stroke: #c9ced6; stroke-width: 1.5; stroke-dasharray: 3 6; }
 .gk-edge { fill: none; stroke-width: 2.5; stroke-linejoin: round; }
 .gk-edge-activation { stroke: #0b7a86; }
 .gk-edge-venus { stroke: #a0577a; }
@@ -224,11 +232,15 @@ span.graha { display: inline-flex; align-items: center; justify-content: center;
 .gk-node.is-selected .gk-circle { fill: #ffe7a8; }
 .gk-node:focus { outline: none; }
 .gk-node:focus-visible .gk-circle { stroke: var(--focus); stroke-width: 4; }
-.gk-name { font-size: 12px; fill: #434b5c; text-anchor: middle; dominant-baseline: central; pointer-events: none; }
-.gk-num { font-size: 23px; font-weight: 700; fill: var(--text); text-anchor: middle; dominant-baseline: central; font-variant-numeric: tabular-nums; pointer-events: none; }
-.gk-tag { font-size: 10px; font-weight: 700; fill: #5b6270; text-anchor: middle; dominant-baseline: central; pointer-events: none; }
-.gk-word { fill: var(--text); dominant-baseline: central; pointer-events: none; }
-.gk-line { font-weight: 700; fill: #075f68; text-anchor: middle; dominant-baseline: central; pointer-events: none; }
+.gk-name { font-size: 10.5px; fill: #434b5c; text-anchor: middle; dominant-baseline: central; pointer-events: none; }
+.gk-num { font-size: 22px; font-weight: 700; fill: var(--text); text-anchor: middle; dominant-baseline: central; font-variant-numeric: tabular-nums; pointer-events: none; }
+.gk-side .gk-tag { font-size: 11px; font-weight: 700; fill: #5b6270; text-anchor: middle; }
+.gk-word { fill: var(--text); }
+/* 円の横の言葉。線と重なっても読めるよう、文字のまわりを白で縁取る */
+.gk-side text { dominant-baseline: central; pointer-events: none; paint-order: stroke; stroke: #fff; stroke-width: 4px; stroke-linejoin: round; }
+.gk-side-left text { text-anchor: end; }
+.gk-side-right text { text-anchor: start; }
+.gk-line { font-weight: 700; fill: #075f68; }
 .gk-word-2 { font-weight: 700; }
 .gk-key { font-weight: 700; }
 .gk-key-activation { color: #0b7a86; }
@@ -385,13 +397,11 @@ span.graha { display: inline-flex; align-items: center; justify-content: center;
   a { color: inherit; text-decoration: none; }
 }
 /* レポートのチャート。表紙と同じページに収まる大きさにする */
-.report-chart .gk-chart { max-width: 400px; }
+.report-chart .gk-chart { max-width: 760px; }
 .report-chart .chart, .report-chart .rasi-grid { max-width: 420px; }
 @media print {
   .report-chart { break-inside: avoid; }
-  /* 遺伝子易経のチャートは縦に長いので、表紙の次のページに1枚で載せる */
-  .report-chart-gene_keys { break-before: page; }
-  .report-chart .gk-chart { max-width: 86mm; }
+  .report-chart .gk-chart { max-width: 160mm; }
   .report-chart .chart, .report-chart .rasi-grid { max-width: 120mm; }
   .report-chart .graha { min-width: 0; min-height: 0; width: 28px; height: 28px; }
 }
